@@ -37,7 +37,11 @@ interface ProductShowcaseProps {
   showLocalSuggestions?: boolean
 }
 
-const DEFAULT_SIZES = ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46']
+const DEFAULT_SIZES = [
+  'Bebé',
+  'Infantil (consultar número)',
+  ...Array.from({ length: 13 }, (_, index) => String(36 + index))
+]
 
 const ProductAdminPanel = dynamic(() => import('./ProductAdminPanel'), {
   ssr: false,
@@ -110,7 +114,7 @@ export function ProductShowcase({
   const [activeIndex, setActiveIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const sizeOptions = product.sizes && product.sizes.length > 0 ? product.sizes : DEFAULT_SIZES
-  const [selectedSize, setSelectedSize] = useState(sizeOptions[0])
+  const [selectedSize, setSelectedSize] = useState('')
   const story = useMemo(() => extractProductStory(product), [product])
   const [localSuggestions, setLocalSuggestions] = useState<SuggestedProduct[]>([])
   const [displayPrice, setDisplayPrice] = useState(product.price.toFixed(2))
@@ -733,16 +737,21 @@ export function ProductShowcase({
                   </label>
                   <select
                     id="size"
+                    aria-describedby="size-guide"
                     value={selectedSize}
                     onChange={event => setSelectedSize(event.target.value)}
                     className="w-full rounded-full border border-neutral-300 px-4 py-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-0"
                   >
+                    <option value="">Elige una talla</option>
                     {sizeOptions.map(size => (
                       <option key={size} value={size}>
                         {size}
                       </option>
                     ))}
                   </select>
+                  <p id="size-guide" className="text-sm text-neutral-600">
+                    Hacemos calcetines a medida, desde talla de bebé hasta la 48.
+                  </p>
                 </div>
 
                 <div className="space-y-3">
