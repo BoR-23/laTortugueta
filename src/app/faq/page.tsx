@@ -8,6 +8,10 @@ const faqs = [
       'Cada par es único y se teje a mano en telares manuales. No trabajamos con stock estándar: confeccionamos cada calcetín a medida según número de pie, altura de caña y ancho de gemelo. Marcamos los colores en la etiqueta antes de tejer. Usamos exclusivamente algodón 100% Guisa.'
   },
   {
+    question: '¿Qué tallas hacéis?',
+    answer: 'Hacemos calcetines a medida, desde talla de bebé hasta la 48.'
+  },
+  {
     question: '¿Cuánto tarda un pedido?',
     answer:
       'Entre 15 y 40 días según época y carga de trabajo. No aceptamos encargos urgentes: el proceso es 100% artesanal.'
