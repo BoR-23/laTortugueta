@@ -1,4 +1,5 @@
 "use client";
+import { Calendar } from "./Calendar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -179,17 +180,24 @@ export default function Agenda({
           }
         />
         <span>
-          <strong>{t.label}</strong> · {t.client}
+          <strong>{t.client}</strong>
           <br />
           {t.p.model} {t.p.size && "· T. " + t.p.size}{" "}
           {t.p.note && "· " + t.p.note}
-          <small>{pretty(t.day)} · 1 apunte</small>
+          {t.p.due && t.p.due !== t.day && (
+            <small>
+              {t.p.stage ? "Fecha anotada" : "Para el"} {pretty(t.p.due)}
+            </small>
+          )}
+          <small>
+            {pretty(t.day)} · {t.label}
+          </small>
         </span>
       </label>
     );
   }
   return (
-    <div className={css.app}>
+    <div className={[css.app, view === "Hoy" ? css.wide : ""].join(" ")}>
       <div className={css.top}>
         <Link href="/admin">
           <ArrowLeft size={18} /> Gestión
@@ -218,7 +226,7 @@ export default function Agenda({
             ) : v === "Nuevo pedido" ? (
               <Plus />
             ) : null}
-            {v}
+            {v === "Hoy" ? "Agenda" : v}
           </button>
         ))}
       </nav>
@@ -228,98 +236,150 @@ export default function Agenda({
         </p>
       )}
       {view === "Hoy" && (
-        <>
-          <section>
-            <div className={css.row}>
-              <button
-                aria-label="Semana anterior"
-                onClick={() => setDay(add(day, -7))}
-              >
-                <ChevronLeft />
-              </button>
-              <input
-                aria-label="Ir a fecha"
-                type="date"
-                value={day}
-                onChange={(e) => e.target.value && setDay(e.target.value)}
-              />
-              <button
-                aria-label="Semana siguiente"
-                onClick={() => setDay(add(day, 7))}
-              >
-                <ChevronRight />
-              </button>
-            </div>
-            <div className={css.days}>
-              {["L", "M", "X", "J", "V", "S", "D"].map((l, i) => {
-                const d = add(week, i),
-                  count = all.filter((t) => t.day === d && !t.done).length;
-                return (
-                  <button
-                    key={d}
-                    aria-label={pretty(d) + " · " + count + " pendientes"}
-                    className={day === d ? css.main : ""}
-                    onClick={() => setDay(d)}
-                  >
-                    {l}
-                    <b>{date(d).getUTCDate()}</b>
-                    <small>{count || "·"}</small>
-                  </button>
-                );
-              })}
-            </div>
-            <h2>{pretty(day)}</h2>
-            {daily.length ? (
-              daily.map(renderTask)
-            ) : (
-              <p>Sin tareas para este día.</p>
-            )}
-            {late.length > 0 && (
-              <details>
-                <summary>
-                  Quedan {late.length} tareas anteriores sin marcar
-                </summary>
-                {late.map(renderTask)}
-              </details>
-            )}
-            {all.find((t) => !t.done && t.day > day) && (
+        <div className={css.layout}>
+          <Calendar
+            day={day}
+            now={now}
+            all={all}
+            closed={book.closed}
+            select={setDay}
+          />
+          <div>
+            <section className={css.detail} id="detalle-dia">
+              <div className={css.row}>
+                <button
+                  aria-label="Día anterior"
+                  onClick={() => setDay(add(day, -1))}
+                >
+                  <ChevronLeft />
+                </button>
+                <h2 aria-live="polite">
+                  {date(day).toLocaleDateString("es-ES", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "UTC",
+                  })}
+                </h2>
+                <button
+                  aria-label="Día siguiente"
+                  onClick={() => setDay(add(day, 1))}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
               <button
                 onClick={() =>
-                  setDay(all.find((t) => !t.done && t.day > day)!.day)
+                  document
+                    .querySelector('[aria-label="Calendario mensual"]')
+                    ?.scrollIntoView({ block: "start" })
                 }
               >
-                Ir a la próxima tarea →
+                Volver al mes
               </button>
-            )}
-          </section>
-          <section>
-            <h2>{closed ? "Semana cerrada" : "Esta semana"}</h2>
-            <p>
-              Loli · {used[0]} de {cap(week)[0]} pares
-              <br />
-              Asun · {used[1]} de {cap(week)[1]} bordados
-            </p>
-            {book.orders.some((o) =>
-              tasks(o).some((t) => monday(t.day) === week),
-            ) ? (
-              <p>Hay tareas reservadas. Revisa los pedidos antes de cerrar.</p>
-            ) : (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  save({
-                    ...book,
-                    closed: closed
-                      ? book.closed.filter((w) => w !== week)
-                      : [...book.closed, week],
+              <div className={css.capacity}>
+                {closed ? (
+                  <strong>Semana de descanso</strong>
+                ) : (
+                  ["Loli", "Asun"].map((who, i) => {
+                    const limit = cap(week)[i],
+                      left = limit - used[i];
+                    return (
+                      <div key={who} data-full={left <= 0}>
+                        <b>
+                          {who} · {used[i]}/{limit}
+                        </b>
+                        <progress
+                          aria-label={"Cupo semanal de " + who}
+                          max={limit}
+                          value={used[i]}
+                        />
+                        <span>
+                          {left < 0
+                            ? "Exceso de " + -left
+                            : left === 0
+                              ? "Sin huecos"
+                              : left === 1
+                                ? "1 hueco"
+                                : left + " huecos"}
+                        </span>
+                      </div>
+                    );
                   })
-                }
-              >
-                {closed ? "Volver a abrir" : "Cerrar por descanso"}
-              </button>
-            )}
-          </section>
-        </>
+                )}
+              </div>
+              {daily.length ? (
+                <>
+                  <p>
+                    {daily.filter((t) => !t.done).length} pendientes ·{" "}
+                    {daily.filter((t) => t.done).length} hechas
+                  </p>
+                  {[...new Set(daily.map((t) => t.label))].map((label) => {
+                    const group = daily.filter((t) => t.label === label);
+                    return (
+                      <div key={label}>
+                        <h3>
+                          {label} · {group.length}
+                        </h3>
+                        {group.map(renderTask)}
+                      </div>
+                    );
+                  })}
+                </>
+              ) : (
+                <p>
+                  {closed ? "Semana de descanso." : "Sin tareas para este día."}
+                </p>
+              )}
+              {late.length > 0 && (
+                <details>
+                  <summary>
+                    Quedan {late.length} tareas anteriores sin marcar
+                  </summary>
+                  {late.map(renderTask)}
+                </details>
+              )}
+              {all.find((t) => !t.done && t.day > day) && (
+                <button
+                  onClick={() =>
+                    setDay(all.find((t) => !t.done && t.day > day)!.day)
+                  }
+                >
+                  Ir a la próxima tarea →
+                </button>
+              )}
+            </section>
+            <section>
+              <h2>{closed ? "Semana cerrada" : "Esta semana"}</h2>
+              <p>
+                Loli · {used[0]} de {cap(week)[0]} pares
+                <br />
+                Asun · {used[1]} de {cap(week)[1]} bordados
+              </p>
+              {book.orders.some((o) =>
+                tasks(o).some((t) => monday(t.day) === week),
+              ) ? (
+                <p>
+                  Hay tareas reservadas. Revisa los pedidos antes de cerrar.
+                </p>
+              ) : (
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    save({
+                      ...book,
+                      closed: closed
+                        ? book.closed.filter((w) => w !== week)
+                        : [...book.closed, week],
+                    })
+                  }
+                >
+                  {closed ? "Volver a abrir" : "Cerrar por descanso"}
+                </button>
+              )}
+            </section>
+          </div>
+        </div>
       )}
       {view === "Nuevo pedido" && (
         <>

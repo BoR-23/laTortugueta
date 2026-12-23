@@ -209,3 +209,186 @@
     gap: 4px;
   }
 }
+.app .calendar {
+  background: #fff;
+  padding: clamp(8px, 2vw, 20px);
+}
+.calendar h2::first-letter,
+.detail h2::first-letter {
+  text-transform: uppercase;
+}
+.calendar h2,
+.detail h2 {
+  text-align: center;
+  font-size: clamp(20px, 4vw, 27px);
+}
+.calendar .days {
+  text-align: center;
+  gap: 5px;
+  margin: 12px 0;
+}
+.calendar .days > b {
+  font-weight: 600;
+  font-size: 16px;
+}
+.calendar .days button {
+  border: 1px solid #dddeda;
+  line-height: 1.15;
+  padding: 6px 0;
+  min-height: 60px;
+  border-radius: 10px;
+}
+.calendar .days strong {
+  font-size: 21px;
+}
+.calendar .days span {
+  font-size: 15px;
+  min-height: 18px;
+  margin-top: 3px;
+}
+.days button[data-state="Pendiente"] {
+  background: #dcefe7;
+  color: #104938;
+}
+.days button[data-state="Revisar"] {
+  background: #ffdfca;
+  color: #89320d;
+}
+.days button[data-state="Hecho"] {
+  background: #edf1ef;
+  color: #335f50;
+}
+.days button[data-state="Descanso"] {
+  background: repeating-linear-gradient(
+    45deg,
+    #f5f4f1,
+    #f5f4f1 5px,
+    #e6e5e2 5px,
+    #e6e5e2 7px
+  );
+}
+.days button[aria-current="date"] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.calendar .days button[aria-pressed="true"] {
+  border-color: #124c3a;
+  background: #124c3a;
+  color: white;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-size: 15px;
+  margin: 10px 0 16px;
+  font-weight: 600;
+}
+.legend span:nth-child(2) {
+  color: #89320d;
+}
+.app .detail {
+  scroll-margin-top: 85px;
+}
+.detail .row h2 {
+  flex: 1;
+}
+.app .detail h3 {
+  margin: 18px 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #834124;
+}
+.app .detail .task {
+  margin-top: 0;
+}
+.app .detail .task small {
+  margin-bottom: 0;
+}
+.app .detail .task span {
+  min-width: 0;
+}
+.app .detail .task input {
+  flex-shrink: 0;
+}
+.app .detail .row button {
+  flex: none;
+}
+@media (min-width: 950px) {
+  .app.wide {
+    max-width: 1230px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .layout .calendar {
+    position: sticky;
+    top: 88px;
+  }
+  .calendar .days button {
+    min-height: 68px;
+  }
+}
+@media (max-width: 500px) {
+  .calendar .days {
+    gap: 3px;
+  }
+  .calendar .days button {
+    min-height: 54px;
+  }
+  .calendar .days strong {
+    font-size: 19px;
+  }
+  .calendar .days span {
+    font-size: 14px;
+  }
+  .legend {
+    gap: 6px 10px;
+    font-size: 14px;
+  }
+  .calendar .row button,
+  .detail .row button {
+    padding: 7px;
+  }
+}
+.calendar {
+  scroll-margin-top: 85px;
+}
+.capacity {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+.capacity div {
+  flex: 1;
+  background: #e4f2e9;
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  min-width: 0;
+  font-size: 16px;
+}
+.capacity div[data-full="true"] {
+  background: #ffead9;
+  color: #883018;
+}
+.capacity progress {
+  height: 12px;
+  width: 100%;
+  accent-color: #196048;
+  margin: 4px 0;
+}
+.capacity div[data-full="true"] progress {
+  accent-color: #a73d18;
+}
+@media (min-width: 950px) {
+  .app .detail > .row + button {
+    display: none;
+  }
+}
+.capacity progress::-webkit-progress-value {background:#196048}
+.capacity div[data-full="true"] progress::-webkit-progress-value {background:#a73d18}
+.capacity div[data-full="true"] progress::-moz-progress-bar {background:#a73d18}
