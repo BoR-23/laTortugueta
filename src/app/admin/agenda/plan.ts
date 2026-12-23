@@ -7,6 +7,8 @@ export type Line = {
   note: string;
 };
 export type Pair = Line & {
+  stage?: "Loli" | "Asun";
+  review?: string;
   knit: string;
   stitch: string;
   ship: string;
@@ -135,14 +137,25 @@ export function plan(book: Book, lines: Line[], common: string, now: string) {
 }
 export function tasks(o: Order) {
   return o.pairs.flatMap((p, i) => {
-    const steps = [
-      [add(p.knit, -4), "Confirmar hilo y talla"],
-      [p.knit, "Confirmar salida de Loli"],
-      [add(p.knit, 1), "Recibir y revisar"],
-      ...(p.stitch ? [[p.stitch, "Recoger de Asun"]] : []),
-      [p.ship, "Enviar al cliente"],
-      [p.arrival, "Comprobar llegada"],
-    ];
+    const steps = p.stage
+      ? [
+          [
+            p.knit || p.stitch,
+            p.stage === "Loli"
+              ? "Confirmar salida de Loli"
+              : "Revisar recogida de Asun",
+          ],
+          ...(p.due ? [[p.due, "Revisar fecha anotada"]] : []),
+          ...(p.review ? [[p.review, "Aclarar fecha"]] : []),
+        ]
+      : [
+          [add(p.knit, -4), "Confirmar hilo y talla"],
+          [p.knit, "Confirmar salida de Loli"],
+          [add(p.knit, 1), "Recibir y revisar"],
+          ...(p.stitch ? [[p.stitch, "Recoger de Asun"]] : []),
+          [p.ship, "Enviar al cliente"],
+          [p.arrival, "Comprobar llegada"],
+        ];
     return steps.map(([day, label]) => ({
       day,
       label,

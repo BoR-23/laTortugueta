@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -182,7 +183,7 @@ export default function Agenda({
           <br />
           {t.p.model} {t.p.size && "· T. " + t.p.size}{" "}
           {t.p.note && "· " + t.p.note}
-          <small>{pretty(t.day)} · 1 par</small>
+          <small>{pretty(t.day)} · 1 apunte</small>
         </span>
       </label>
     );
@@ -190,16 +191,16 @@ export default function Agenda({
   return (
     <div className={css.app}>
       <div className={css.top}>
-        <a href="/admin">
+        <Link href="/admin">
           <ArrowLeft size={18} /> Gestión
-        </a>
+        </Link>
         <span>LA TORTUGUETA</span>
       </div>
       <h1>Agenda del taller</h1>
       {demo && (
         <p className={css.notice}>
-          Prueba en este navegador · Usa nombres ficticios. La agenda empieza
-          vacía y no modifica Ventas.
+          Prueba en este navegador · Usa nombres ficticios. Los cambios no
+          modifican Ventas.
         </p>
       )}
       <nav>
@@ -506,7 +507,7 @@ export default function Agenda({
                   </strong>
                   {p.due && <p>Para el {pretty(p.due)}</p>}
                   <p>
-                    Enviar · {pretty(p.ship)}
+                    {p.ship && <>Enviar · {pretty(p.ship)}</>}
                     <br />
                     Llegada prevista · {pretty(p.arrival)}
                   </p>
@@ -554,6 +555,73 @@ export default function Agenda({
       {view === "Pedidos" && (
         <>
           <h2>Pedidos de la agenda</h2>
+          {demo && (
+            <details>
+              <summary>Abrir listas del taller</summary>
+              <p>
+                Selecciona el archivo de reservas sin nombres. Se lee solo en
+                este navegador. Carga las listas antes de hacer pruebas.
+              </p>
+              {book.orders.length ? (
+                <p>
+                  Ya hay reservas. Para evitar solapamientos, usa una ventana
+                  privada nueva.
+                </p>
+              ) : (
+                <input
+                  type="file"
+                  accept=".json"
+                  aria-label="Archivo de reservas"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      if (file.size > 500000) throw Error();
+                      const data: Book = JSON.parse(await file.text());
+                      const validDay = (v: string) =>
+                        /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+                        Number.isFinite(+date(v));
+                      if (
+                        !data.orders.length ||
+                        data.orders.length > 500 ||
+                        !data.orders.every(
+                          (o) =>
+                            typeof o.client === "string" &&
+                            typeof o.id === "string" &&
+                            Array.isArray(o.done) &&
+                            o.pairs.length === 1 &&
+                            o.pairs.every(
+                              (p) =>
+                                ["Loli", "Asun"].includes(p.stage || "") &&
+                                validDay(p.knit || p.stitch) &&
+                                (!p.review || validDay(p.review)) &&
+                                (!p.due || validDay(p.due)) &&
+                                [
+                                  p.model,
+                                  p.note,
+                                  p.size,
+                                  p.knit,
+                                  p.stitch,
+                                  p.due,
+                                ].every((x) => typeof x === "string"),
+                            ),
+                        )
+                      )
+                        throw Error();
+                      if (await save({ orders: data.orders, closed: [] })) {
+                        open(now);
+                        message(
+                          "Listas abiertas. Comprueba las fechas con el taller.",
+                        );
+                      }
+                    } catch {
+                      message("No se pudo leer la lista de reservas.");
+                    }
+                  }}
+                />
+              )}
+            </details>
+          )}
           {!book.orders.length && <p>Aún no has reservado ningún pedido.</p>}
           {book.orders.map((o) => (
             <section key={o.id}>
@@ -568,7 +636,7 @@ export default function Agenda({
                   </b>{" "}
                   {p.note}
                   <br />
-                  Loli · {pretty(p.knit)}
+                  {p.knit && <>Loli · {pretty(p.knit)}</>}
                   {p.stitch && (
                     <>
                       <br />
@@ -576,7 +644,7 @@ export default function Agenda({
                     </>
                   )}
                   <br />
-                  Enviar · {pretty(p.ship)}
+                  {p.ship && <>Enviar · {pretty(p.ship)}</>}
                   {p.due && (
                     <>
                       <br />
@@ -587,12 +655,16 @@ export default function Agenda({
               ))}
               <button
                 onClick={() =>
-                  open(tasks(o).find((t) => !t.done)?.day || o.pairs[0].ship)
+                  open(
+                    tasks(o).find((t) => !t.done)?.day ||
+                      o.pairs[0].ship ||
+                      tasks(o)[0].day,
+                  )
                 }
               >
                 Ver tareas
               </button>
-              {!o.done.length && (
+              {!o.pairs[0].stage && !o.done.length && (
                 <button
                   onClick={() => {
                     setEdit(o.id);
