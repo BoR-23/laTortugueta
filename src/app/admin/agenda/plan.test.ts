@@ -51,3 +51,64 @@ describe("Taller", () => {
     ).toBe(true);
   });
 });
+import { forecast, stockCheck, load } from "./plan";
+it("una sola tarea de envío para siete pares y dos plazos compatibles", () => {
+  const pairs = plan(
+    empty,
+    [
+      { ...line, qty: 6, embroidery: false },
+      { ...line, qty: 1, due: "2027-04-06" },
+    ],
+    "2027-04-12",
+    now,
+  );
+  expect(new Set(pairs.map((p) => p.ship)).size).toBe(1);
+  const out = tasks({ pairs, id: "7", client: "Ensayo", done: [] }).filter(
+    (t) => t.label === "Enviar al cliente",
+  );
+  expect(out).toHaveLength(1);
+  expect(out[0].keys).toHaveLength(7);
+  expect(pairs.every((p) => p.arrival <= p.due && p.ready! <= p.ship)).toBe(
+    true,
+  );
+});
+it("arrastra seis pendientes sin borrar los plazos del cliente", () => {
+  const pairs = plan(empty, [{ ...line, qty: 24, embroidery: false }], "", now);
+  const o = {
+    id: "a",
+    client: "test",
+    pairs,
+    done: Array.from({ length: 6 }, (_, i) => i + "-Confirmar salida de Loli"),
+  };
+  const data = forecast({ orders: [o], closed: [] }, "2027-01-04");
+  expect(load(data, "2027-01-04")[0]).toBe(12);
+  expect(load(data, "2027-01-11")[0]).toBe(6);
+  expect(pairs[6].knit).toBe("2026-12-28");
+  expect(data.orders[0].pairs[6].knit).toBe("2027-01-04");
+});
+it("reserva hilo por grosor y distingue inventario desconocido", () => {
+  const l = { ...line, qty: 2, yarn: "100 del 12", grams: 60 };
+  const pairs = plan(empty, [l], "", now);
+  const data = {
+    orders: [{ id: "a", client: "test", pairs, done: [] }],
+    closed: [],
+    stock: { "100 del 12": 200 },
+  };
+  expect(stockCheck(data, [l, l])[0]).toEqual({
+    key: l.yarn,
+    available: 80,
+    grams: 240,
+  });
+  expect(
+    stockCheck(data, [{ ...l, yarn: "100 del 8" }])[0].available,
+  ).toBeNull();
+});
+it("reserva más trabajo para Cigrons y permite corregir el peso", () => {
+  const pairs = plan(
+    empty,
+    [{ ...line, model: "Cigrons", embroidery: false, qty: 9 }],
+    "",
+    now,
+  );
+  expect(pairs[8].knit > pairs[0].knit).toBe(true);
+});
