@@ -30,6 +30,7 @@ if (supabaseUrl) {
 }
 
 const nextConfig = {
+  env: { TALLER_BUILD_DEMO: ['deploy-preview', 'branch-deploy'].includes(process.env.CONTEXT) ? '1' : '0' },
   productionBrowserSourceMaps: false,
   images: {
     remotePatterns,
@@ -91,3 +92,9 @@ const withPWA = require("@ducanh2912/next-pwa").default({
 });
 
 module.exports = withPWA(nextConfig)
+
+// Include the offline catalogue in isolated Netlify previews.
+module.exports.outputFileTracingIncludes = {
+  ...module.exports.outputFileTracingIncludes,
+  '/admin/agenda': ['./data/products/*.md']
+}

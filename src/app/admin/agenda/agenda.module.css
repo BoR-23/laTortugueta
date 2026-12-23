@@ -1,0 +1,211 @@
+.app {
+  max-width: 760px;
+  margin: auto;
+  padding: 24px 18px 80px;
+  color: #183e36;
+  font-size: 18px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.app h1,
+.app h2 {
+  font-family: Georgia, serif;
+  font-weight: bold;
+  line-height: 1.15;
+  margin: 12px 0;
+}
+.app h1 {
+  font-size: clamp(32px, 6vw, 46px);
+}
+.app h2 {
+  font-size: 26px;
+}
+.app section {
+  border: 1px solid #d5dfd9;
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 20px;
+  margin: 18px 0;
+  background: #fffdf8;
+}
+.top,
+.row,
+.app nav,
+.app a,
+.app button,
+.task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top,
+.row {
+  justify-content: space-between;
+}
+.top span {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+.app button,
+.app input {
+  min-height: 48px;
+  min-width: 0;
+  border: 1px solid #829e92;
+  border-radius: 12px;
+  background: white;
+  padding: 10px 14px;
+  color: inherit;
+  font: inherit;
+}
+.app button {
+  justify-content: center;
+  display: inline-flex;
+  font-weight: 600;
+  margin: 5px 5px 5px 0;
+}
+.app button:hover {
+  background: #e2eee6;
+}
+.app button.main {
+  background: #174e40;
+  color: white;
+  border-color: #174e40;
+}
+.app button:disabled {
+  opacity: 0.5;
+}
+.app nav {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.app nav button {
+  flex: auto;
+  margin: 0;
+  padding: 10px;
+  font-size: 17px;
+}
+.app input {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+  font-weight: 400;
+}
+.app input[type="checkbox"] {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  flex: none;
+  margin: 0;
+  accent-color: #174e40;
+}
+.app input[type="date"] {
+  max-width: 100%;
+  appearance: none;
+}
+.app label,
+.app summary {
+  display: block;
+  font-weight: 600;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.app label.task {
+  display: flex;
+  gap: 14px;
+  font-weight: 400;
+  padding: 12px 0;
+  border-top: 1px solid #d8ded8;
+}
+.task:has(:checked) span {
+  text-decoration: line-through;
+  color: #4d695f;
+}
+.app small {
+  display: block;
+  font-size: 16px;
+  margin: 5px 0 12px;
+}
+.app p {
+  margin: 10px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 0 12px;
+}
+.grid label {
+  min-width: 0;
+}
+.notice,
+.result,
+.warn {
+  background: #e6f1e9;
+  padding: 14px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.notice {
+  font-size: 16px;
+}
+.warn {
+  background: #ffead9;
+  color: #883018;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 20px;
+}
+.days button {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: 0;
+  padding: 7px 0;
+  font-size: 15px;
+}
+.days b {
+  font-size: 19px;
+}
+.days small {
+  margin: 0;
+}
+.options button {
+  width: 100%;
+  justify-content: start;
+  margin: 0 0 5px;
+}
+.app summary {
+  color: #8e391d;
+  margin-bottom: 12px;
+}
+.row input {
+  margin: 0;
+  flex: 1;
+}
+.row button {
+  padding: 9px;
+  margin: 0;
+}
+@media (max-width: 500px) {
+  .app {
+    padding: 16px 12px 60px;
+  }
+  .app nav button {
+    font-size: 16px;
+    padding: 10px 7px;
+  }
+  .app nav svg {
+    display: none;
+  }
+  .app section {
+    padding: 13px;
+  }
+  .row input {
+    padding: 7px;
+    font-size: 16px;
+  }
+  .app nav {
+    gap: 4px;
+  }
+}

@@ -56,6 +56,7 @@ export default async function AdminPricingPage() {
     <div className="mx-auto max-w-7xl 2xl:max-w-8xl px-4 py-12 sm:px-6 lg:px-10">
       <div className="rounded-3xl border border-neutral-200 bg-white px-6 py-8 lg:px-10">
         <h1 className="text-2xl font-semibold text-neutral-900">Panel de gestión</h1>
+        <Link href="/admin/agenda" className="mt-5 inline-block rounded-2xl bg-emerald-900 px-6 py-4 text-xl font-bold text-white">Agenda del taller →</Link>
         <p className="mt-3 text-sm text-neutral-600">
           Administra el catálogo completo: crea, edita o elimina productos, ajusta precios y controla la visibilidad.
         </p>

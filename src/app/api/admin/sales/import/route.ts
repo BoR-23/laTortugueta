@@ -1,3 +1,4 @@
+import { salesAccess } from '@/lib/salesAccess'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
 
@@ -19,6 +20,7 @@ function parseCSVLine(text: string) {
 }
 
 export async function POST(request: Request) {
+    if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const { csv } = await request.json()
 
     if (!csv) {

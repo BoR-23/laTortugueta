@@ -16,7 +16,6 @@ const sampleProducts: CatalogProductSummary[] = [
     price: 20,
     tags: ['archivo', 'color 101'],
     category: 'calcetin',
-    description: 'Rojo tradicional',
     sizes: ['38-40'],
     available: true,
     priority: 1
@@ -28,7 +27,6 @@ const sampleProducts: CatalogProductSummary[] = [
     price: 35,
     tags: ['archivo', 'color 205'],
     category: 'calcetin',
-    description: 'Azul marino',
     sizes: ['40-42'],
     available: true,
     priority: 2

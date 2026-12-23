@@ -1,8 +1,11 @@
+import { salesAccess } from '@/lib/salesAccess'
+import { redirect } from 'next/navigation'
 import { SalesDashboard } from '@/components/admin/sales/SalesDashboard'
 
 export const dynamic = 'force-dynamic'
 
-export default function SalesPage() {
+export default async function SalesPage() {
+    if (!(await salesAccess())) redirect('/admin')
     return (
         <div className="mx-auto max-w-7xl 2xl:max-w-8xl px-4 py-12 sm:px-6 lg:px-10">
             <div className="mb-10">

@@ -47,7 +47,7 @@ describe('prepareCatalogProducts', () => {
     expect(single.priority).toBe(DEFAULT_PRODUCT_PRIORITY)
   })
 
-  it('propagates hero placeholders when present in metadata', () => {
+  it('keeps base64 placeholders out of catalogue summaries', () => {
     const placeholder = 'data:image/webp;base64,abc'
     const products = [
       buildProduct({
@@ -61,6 +61,6 @@ describe('prepareCatalogProducts', () => {
     ]
 
     const [single] = prepareCatalogProducts(products)
-    expect(single.imagePlaceholder).toBe(placeholder)
+    expect(single).not.toHaveProperty('imagePlaceholder')
   })
 })

@@ -1,9 +1,11 @@
+import { salesAccess } from '@/lib/salesAccess'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
 
 import { getProductImageVariant } from '@/lib/images'
 
 export async function GET() {
+    if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const client = createSupabaseServerClient()
 
     // Fetch all sales
