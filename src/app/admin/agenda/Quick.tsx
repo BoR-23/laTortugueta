@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { norm, pretty, effort, type Line, type Pair } from "./plan";
 import css from "./agenda.module.css";
@@ -139,23 +140,42 @@ export function Quick({
                   </div>
                 )}
               </div>
-              <input
-                aria-label={"Pares " + (i + 1)}
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max="120"
-                value={l.qty || ""}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) =>
-                  patch(i, {
-                    qty: Math.max(
-                      0,
-                      Math.min(120, Math.floor(+e.target.value)),
-                    ),
-                  })
-                }
-              />
+              <div className={css.quantity}>
+                <input
+                  step="1"
+                  aria-label={"Pares " + (i + 1)}
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="120"
+                  value={l.qty || ""}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) =>
+                    patch(i, {
+                      qty: Math.max(
+                        0,
+                        Math.min(120, Math.floor(+e.target.value)),
+                      ),
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={"Aumentar pares del modelo " + (i + 1)}
+                  disabled={l.qty >= 120}
+                  onClick={() => patch(i, { qty: l.qty + 1 })}
+                >
+                  <ChevronUp aria-hidden="true" size={23} strokeWidth={3} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={"Reducir pares del modelo " + (i + 1)}
+                  disabled={l.qty <= 1}
+                  onClick={() => patch(i, { qty: l.qty - 1 })}
+                >
+                  <ChevronDown aria-hidden="true" size={23} strokeWidth={3} />
+                </button>
+              </div>
               <span>{ready ? short(ready) : "—"}</span>
               <button
                 className={bad ? css.danger : css.arrive}
