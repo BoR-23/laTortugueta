@@ -1,6 +1,12 @@
 "use client";
 import { Quick } from "./Quick";
-import { forecast, stockCheck } from "./plan";
+import {
+  forecast,
+  stockCheck,
+  nextNumber,
+  orderTitle,
+  type Order,
+} from "./plan";
 import { Calendar } from "./Calendar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -61,6 +67,10 @@ export default function Agenda({
   const [client, setClient] = useState(""),
     [due, setDue] = useState(""),
     [lines, setLines] = useState([blank()]);
+  const [period, setPeriod] = useState("Día");
+  const [search, setSearch] = useState("");
+  const [ref, setRef] = useState("");
+  const [sheet, setSheet] = useState<Order | null>(null);
   const [accepted, accept] = useState(false);
   const [edit, setEdit] = useState("");
   const [now, setNow] = useState(today);
@@ -163,6 +173,7 @@ export default function Agenda({
     setLines(v);
   };
   function reset() {
+    setRef("");
     accept(false);
     verify(false);
     setClient("");
@@ -177,10 +188,27 @@ export default function Agenda({
     window.scrollTo(0, 0);
   }
   function open(d: string) {
+    setPeriod("Día");
     setDay(d);
     go("Hoy");
   }
+  const reference = ref.trim().toUpperCase() || String(nextNumber(raw));
+  const duplicate = raw.orders.some(
+    (o) =>
+      o.id !== edit &&
+      parseInt(
+        o.reference ||
+          (o.pairs[0]?.stage ? o.client.replace(/^Pedido /, "") : ""),
+        10,
+      ) === parseInt(reference, 10),
+  );
+  const refError = !/^\d{4,7}(?: [A-Z]{1,3})?$/.test(reference)
+    ? "Escribe el número y, si corresponde, sus letras."
+    : duplicate
+      ? "Ese pedido ya está en la agenda. Búscalo en Pedidos."
+      : "";
   async function reserve() {
+    if (refError) return;
     if (
       !client.trim() ||
       !pairs.length ||
@@ -198,18 +226,20 @@ export default function Agenda({
     const order = {
       id: edit || crypto.randomUUID(),
       client: client.trim(),
+      reference,
       pairs: pairs.map((p) => ({ ...p, due: p.due || p.arrival })),
       done: [],
     };
     if (
       await save({
         ...raw,
+        lastNumber: Math.max(raw.lastNumber || 0, parseInt(reference, 10)),
         orders: [order, ...raw.orders.filter((o) => o.id !== edit)],
       })
     ) {
       reset();
       open(add(pairs.map((p) => p.knit).sort()[0], -4));
-      message("Pedido guardado. Esta es la primera tarea.");
+      message("Pedido " + reference + " guardado. Esta es la primera tarea.");
     }
   }
   function renderTask(t: (typeof all)[number]) {
@@ -293,7 +323,10 @@ export default function Agenda({
             key={v}
             className={v === view ? css.main : ""}
             onClick={() => {
-              if (v === "Hoy") setDay(now);
+              if (v === "Hoy") {
+                setDay(now);
+                setPeriod("Día");
+              }
               go(v);
             }}
           >
@@ -373,7 +406,7 @@ export default function Agenda({
           onClick={async () => {
             if (
               confirm("¿Deshacer el último cambio guardado?") &&
-              (await save(history))
+              (await save({ ...history, lastNumber: raw.lastNumber }))
             )
               setHistory(null);
           }}
@@ -382,150 +415,227 @@ export default function Agenda({
         </button>
       )}
       {view === "Hoy" && (
-        <div className={css.layout}>
-          <Calendar
-            day={day}
-            now={now}
-            all={all}
-            closed={book.closed}
-            select={setDay}
-          />
-          <div>
-            <section className={css.detail} id="detalle-dia">
-              <div className={css.row}>
-                <button
-                  aria-label="Día anterior"
-                  onClick={() => setDay(add(day, -1))}
-                >
-                  <ChevronLeft />
-                </button>
-                <h2 aria-live="polite">
-                  {date(day).toLocaleDateString("es-ES", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    timeZone: "UTC",
-                  })}
-                </h2>
-                <button
-                  aria-label="Día siguiente"
-                  onClick={() => setDay(add(day, 1))}
-                >
-                  <ChevronRight />
-                </button>
-              </div>
+        <>
+          <nav aria-label="Vista de la agenda">
+            {["Día", "Semana", "Mes"].map((v) => (
               <button
-                onClick={() =>
-                  document
-                    .querySelector('[aria-label="Calendario mensual"]')
-                    ?.scrollIntoView({ block: "start" })
-                }
+                key={v}
+                aria-pressed={period === v}
+                className={period === v ? css.main : ""}
+                onClick={() => setPeriod(v)}
               >
-                Volver al mes
+                {v}
               </button>
-              <div className={css.capacity}>
-                {closed ? (
-                  <strong>Semana de descanso</strong>
-                ) : (
-                  ["Loli", "Asun"].map((who, i) => {
-                    const limit = cap(week)[i],
-                      left = limit - used[i];
-                    return (
-                      <div key={who} data-full={left <= 0}>
-                        <b>
-                          {who} · {used[i]}/{limit}
-                        </b>
-                        <progress
-                          aria-label={"Cupo semanal de " + who}
-                          max={limit}
-                          value={used[i]}
-                        />
-                        <span>
-                          {left < 0
-                            ? "Exceso de " + -left
-                            : left === 0
-                              ? "Sin huecos"
-                              : left === 1
-                                ? "1 hueco"
-                                : left + " huecos"}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-              {daily.length ? (
-                <>
-                  <p>
-                    {daily.filter((t) => !t.done).length} pendientes ·{" "}
-                    {daily.filter((t) => t.done).length} hechas
-                  </p>
-                  {[...new Set(daily.map((t) => t.label))].map((label) => {
-                    const group = daily.filter((t) => t.label === label);
-                    return (
-                      <div key={label}>
-                        <h3>
-                          {label} · {group.length}
-                        </h3>
-                        {group.map(renderTask)}
-                      </div>
-                    );
-                  })}
-                </>
-              ) : (
-                <p>
-                  {closed ? "Semana de descanso." : "Sin tareas para este día."}
-                </p>
-              )}
-              {late.length > 0 && (
-                <details>
-                  <summary>
-                    Quedan {late.length} tareas anteriores sin marcar
-                  </summary>
-                  {late.map(renderTask)}
-                </details>
-              )}
-              {all.find((t) => !t.done && t.day > day) && (
+            ))}
+          </nav>
+          <div className={period === "Día" ? css.single : css.layout}>
+            {period === "Semana" && (
+              <section aria-label="Vista semanal">
+                <div className={css.row}>
+                  <button
+                    aria-label="Semana anterior"
+                    onClick={() => setDay(add(day, -7))}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <b>
+                    {pretty(week)} – {pretty(add(week, 6))}
+                  </b>
+                  <button
+                    aria-label="Semana siguiente"
+                    onClick={() => setDay(add(day, 7))}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
+                {Array.from({ length: 7 }, (_, i) => {
+                  const d = add(week, i),
+                    list = all.filter((t) => t.day === d && !t.done);
+                  return (
+                    <button
+                      key={d}
+                      className={css.weekday}
+                      onClick={() => {
+                        setDay(d);
+                        setPeriod("Día");
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById("detalle-dia")
+                            ?.scrollIntoView(),
+                        );
+                      }}
+                    >
+                      <strong>
+                        {d === now ? "Hoy · " : ""}
+                        {pretty(d)}
+                      </strong>
+                      <span>
+                        {[...new Set(list.map((t) => t.label))]
+                          .map(
+                            (l) =>
+                              list.filter((t) => t.label === l).length +
+                              " × " +
+                              l,
+                          )
+                          .join(" · ") ||
+                          (closed ? "Descanso" : "Sin tareas pendientes")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </section>
+            )}
+            {period === "Mes" && (
+              <Calendar
+                day={day}
+                now={now}
+                all={all}
+                closed={book.closed}
+                select={setDay}
+              />
+            )}
+            <div>
+              <section className={css.detail} id="detalle-dia">
+                <div className={css.row}>
+                  <button
+                    aria-label="Día anterior"
+                    onClick={() => setDay(add(day, -1))}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <h2 aria-live="polite">
+                    {date(day).toLocaleDateString("es-ES", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      timeZone: "UTC",
+                    })}
+                  </h2>
+                  <button
+                    aria-label="Día siguiente"
+                    onClick={() => setDay(add(day, 1))}
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
                 <button
-                  onClick={() =>
-                    setDay(all.find((t) => !t.done && t.day > day)!.day)
-                  }
+                  onClick={() => {
+                    setPeriod("Mes");
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector('[aria-label="Calendario mensual"]')
+                        ?.scrollIntoView({ block: "start" }),
+                    );
+                  }}
                 >
-                  Ir a la próxima tarea →
+                  Volver al mes
                 </button>
-              )}
-            </section>
-            <section>
-              <h2>{closed ? "Semana cerrada" : "Esta semana"}</h2>
-              <p>
-                Loli · {used[0]} de {cap(week)[0]} huecos
-                <br />
-                Asun · {used[1]} de {cap(week)[1]} bordados
-              </p>
-              {book.orders.some((o) =>
-                tasks(o).some((t) => monday(t.day) === week),
-              ) ? (
-                <p>
-                  Hay tareas reservadas. Revisa los pedidos antes de cerrar.
-                </p>
-              ) : (
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    save({
-                      ...raw,
-                      closed: closed
-                        ? book.closed.filter((w) => w !== week)
-                        : [...book.closed, week],
+                <div className={css.capacity}>
+                  {closed ? (
+                    <strong>Semana de descanso</strong>
+                  ) : (
+                    ["Loli", "Asun"].map((who, i) => {
+                      const limit = cap(week)[i],
+                        left = limit - used[i];
+                      return (
+                        <div key={who} data-full={left <= 0}>
+                          <b>
+                            {who} · {used[i]}/{limit}
+                          </b>
+                          <progress
+                            aria-label={"Cupo semanal de " + who}
+                            max={limit}
+                            value={used[i]}
+                          />
+                          <span>
+                            {left < 0
+                              ? "Exceso de " + -left
+                              : left === 0
+                                ? "Sin huecos"
+                                : left === 1
+                                  ? "1 hueco"
+                                  : left + " huecos"}
+                          </span>
+                        </div>
+                      );
                     })
-                  }
-                >
-                  {closed ? "Volver a abrir" : "Cerrar por descanso"}
-                </button>
-              )}
-            </section>
+                  )}
+                </div>
+                {daily.length ? (
+                  <>
+                    <p>
+                      {daily.filter((t) => !t.done).length} pendientes ·{" "}
+                      {daily.filter((t) => t.done).length} hechas
+                    </p>
+                    {[...new Set(daily.map((t) => t.label))].map((label) => {
+                      const group = daily.filter((t) => t.label === label);
+                      return (
+                        <div key={label}>
+                          <h3>
+                            {label} · {group.length}
+                          </h3>
+                          {group.map(renderTask)}
+                        </div>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <p>
+                    {closed
+                      ? "Semana de descanso."
+                      : "Sin tareas para este día."}
+                  </p>
+                )}
+                {late.length > 0 && (
+                  <details>
+                    <summary>
+                      Quedan {late.length} tareas anteriores sin marcar
+                    </summary>
+                    {late.map(renderTask)}
+                  </details>
+                )}
+                {all.find((t) => !t.done && t.day > day) && (
+                  <button
+                    onClick={() =>
+                      setDay(all.find((t) => !t.done && t.day > day)!.day)
+                    }
+                  >
+                    Ir a la próxima tarea →
+                  </button>
+                )}
+              </section>
+              <section>
+                <h2>{closed ? "Semana cerrada" : "Esta semana"}</h2>
+                <p>
+                  Loli · {used[0]} de {cap(week)[0]} huecos
+                  <br />
+                  Asun · {used[1]} de {cap(week)[1]} bordados
+                </p>
+                {book.orders.some((o) =>
+                  tasks(o).some((t) => monday(t.day) === week),
+                ) ? (
+                  <p>
+                    Hay tareas reservadas. Revisa los pedidos antes de cerrar.
+                  </p>
+                ) : (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      save({
+                        ...raw,
+                        closed: closed
+                          ? book.closed.filter((w) => w !== week)
+                          : [...book.closed, week],
+                      })
+                    }
+                  >
+                    {closed ? "Volver a abrir" : "Cerrar por descanso"}
+                  </button>
+                )}
+              </section>
+            </div>
           </div>
-        </div>
+        </>
       )}
       {view === "Nuevo pedido" && (
         <>
@@ -591,6 +701,7 @@ export default function Agenda({
               className={css.main}
               disabled={conflicts}
               onClick={() => {
+                setRef(String(nextNumber(raw)));
                 accept(true);
                 requestAnimationFrame(() =>
                   document
@@ -619,6 +730,20 @@ export default function Agenda({
                   <option key={c}>{c}</option>
                 ))}
               </datalist>
+              <label>
+                Número de pedido
+                <input
+                  value={ref}
+                  placeholder={String(nextNumber(raw))}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setRef(e.target.value.toUpperCase())}
+                />
+              </label>
+              <small>
+                Propuesta de la agenda. Comprueba el número en Comandes y añade
+                las letras si corresponde. No se crea ninguna factura.
+              </small>
+              {refError && <p className={css.warn}>{refError}</p>}
               <small>Las tallas y los colores se anotan en cada modelo.</small>
               {materials.map((m) => (
                 <p
@@ -655,6 +780,7 @@ export default function Agenda({
               <button
                 className={css.main}
                 disabled={
+                  !!refError ||
                   !client.trim() ||
                   !pairs.length ||
                   conflicts ||
@@ -682,6 +808,14 @@ export default function Agenda({
       {view === "Pedidos" && (
         <>
           <h2>Pedidos de la agenda</h2>
+          <label>
+            Buscar por número, cliente o modelo
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
           <details>
             <summary>Hilo y existencias</summary>
             <p>
@@ -788,7 +922,9 @@ export default function Agenda({
                         )
                       )
                         throw Error();
-                      if (await save({ orders: data.orders, closed: [] })) {
+                      if (
+                        await save({ ...raw, orders: data.orders, closed: [] })
+                      ) {
                         open(now);
                         message(
                           "Listas abiertas. Comprueba las fechas con el taller.",
@@ -803,104 +939,172 @@ export default function Agenda({
             </details>
           )}
           {!book.orders.length && <p>Aún no has reservado ningún pedido.</p>}
-          {book.orders.map((o) => (
-            <section key={o.id}>
-              <h2>
-                {o.client} · {o.pairs.length}{" "}
-                {o.pairs.length === 1 ? "par" : "pares"}
-              </h2>
-              {o.pairs.map((p, i) => (
-                <p key={i}>
-                  <b>
-                    {p.model} {p.size}
-                  </b>{" "}
-                  {p.note}
-                  <br />
-                  {p.knit && <>Loli · {pretty(p.knit)}</>}
-                  {p.stitch && (
-                    <>
-                      <br />
-                      Asun · {pretty(p.stitch)}
-                    </>
-                  )}
-                  <br />
-                  {p.ship && (
-                    <>
-                      Enviar · {pretty(p.ship)}
-                      <br />
-                      Llegada estimada · {pretty(p.arrival)}
-                    </>
-                  )}
-                  {p.due && (
-                    <>
-                      <br />
-                      {p.stage ? "Fecha anotada" : "Para el"} {pretty(p.due)}
-                    </>
-                  )}
-                </p>
-              ))}
-              <button
-                onClick={() =>
-                  open(
-                    tasks(o).find((t) => !t.done)?.day ||
-                      o.pairs[0].ship ||
-                      tasks(o)[0].day,
-                  )
-                }
-              >
-                Ver tareas
-              </button>
-              {!o.pairs[0].stage && !o.done.length && (
+          {book.orders
+            .filter((o) =>
+              norm(
+                [orderTitle(o), ...o.pairs.map((p) => p.model)].join(" "),
+              ).includes(norm(search)),
+            )
+            .map((o) => (
+              <section key={o.id}>
+                <h2>
+                  {orderTitle(o)} · {o.pairs.length}{" "}
+                  {o.pairs.length === 1 ? "par" : "pares"}
+                </h2>
+                {o.pairs.map((p, i) => (
+                  <p key={i}>
+                    <b>
+                      {p.model} {p.size}
+                    </b>{" "}
+                    {p.note}
+                    <br />
+                    {p.knit && <>Loli · {pretty(p.knit)}</>}
+                    {p.stitch && (
+                      <>
+                        <br />
+                        Asun · {pretty(p.stitch)}
+                      </>
+                    )}
+                    <br />
+                    {p.ship && (
+                      <>
+                        Enviar · {pretty(p.ship)}
+                        <br />
+                        Llegada estimada · {pretty(p.arrival)}
+                      </>
+                    )}
+                    {p.due && (
+                      <>
+                        <br />
+                        {p.stage ? "Fecha anotada" : "Para el"} {pretty(p.due)}
+                      </>
+                    )}
+                  </p>
+                ))}
                 <button
+                  onClick={() =>
+                    open(
+                      tasks(o).find((t) => !t.done)?.day ||
+                        o.pairs[0].ship ||
+                        tasks(o)[0].day,
+                    )
+                  }
+                >
+                  Ver tareas
+                </button>
+                {!o.pairs[0].stage && (
+                  <button
+                    onClick={() => {
+                      setSheet(o);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLDialogElement>("#ficha-pedido")
+                          ?.showModal(),
+                      );
+                    }}
+                  >
+                    Ver hoja de pedido
+                  </button>
+                )}
+                {!o.pairs[0].stage && !o.done.length && (
+                  <button
+                    onClick={() => {
+                      verify(false);
+                      accept(true);
+                      setRef(o.reference || "");
+                      setEdit(o.id);
+                      setClient(o.client);
+                      setDue(o.pairs[0].due);
+                      setLines(
+                        o.pairs.map((p) => ({
+                          model: p.model,
+                          size: p.size,
+                          note: p.note,
+                          qty: 1,
+                          embroidery: p.embroidery,
+                          effort: p.effort,
+                          yarn: p.yarn,
+                          grams: p.grams,
+                          due: p.due === o.pairs[0].due ? "" : p.due,
+                        })),
+                      );
+                      go("Nuevo pedido");
+                    }}
+                  >
+                    Modificar
+                  </button>
+                )}
+                <button
+                  disabled={busy}
                   onClick={() => {
-                    verify(false);
-                    accept(true);
-                    setEdit(o.id);
-                    setClient(o.client);
-                    setDue(o.pairs[0].due);
-                    setLines(
-                      o.pairs.map((p) => ({
-                        model: p.model,
-                        size: p.size,
-                        note: p.note,
-                        qty: 1,
-                        embroidery: p.embroidery,
-                        effort: p.effort,
-                        yarn: p.yarn,
-                        grams: p.grams,
-                        due: p.due === o.pairs[0].due ? "" : p.due,
-                      })),
-                    );
-                    go("Nuevo pedido");
+                    if (
+                      confirm(
+                        "¿Cancelar el pedido de " +
+                          o.client +
+                          " y liberar sus huecos?",
+                      )
+                    ) {
+                      if (edit === o.id) reset();
+                      save({
+                        ...raw,
+                        orders: raw.orders.filter((j) => j.id !== o.id),
+                      });
+                    }
                   }}
                 >
-                  Modificar
+                  Cancelar pedido
                 </button>
-              )}
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      "¿Cancelar el pedido de " +
-                        o.client +
-                        " y liberar sus huecos?",
-                    )
-                  ) {
-                    if (edit === o.id) reset();
-                    save({
-                      ...raw,
-                      orders: raw.orders.filter((j) => j.id !== o.id),
-                    });
-                  }
-                }}
-              >
-                Cancelar pedido
-              </button>
-            </section>
-          ))}
+              </section>
+            ))}
         </>
       )}
+      <dialog id="ficha-pedido" className={css.sheet}>
+        {sheet && (
+          <>
+            <strong>LA TORTUGUETA · Hoja de pedido</strong>
+            <h2>{orderTitle(sheet)}</h2>
+            {sheet.pairs.map((p, i) => (
+              <p key={i}>
+                <b>
+                  {i + 1}. {p.model} {p.size && " · Talla " + p.size}
+                </b>
+                <br />
+                {p.note && (
+                  <>
+                    {p.note}
+                    <br />
+                  </>
+                )}
+                Llegada estimada · {pretty(p.arrival)}
+                {p.due && p.arrival !== p.due && (
+                  <>
+                    <br />
+                    Solicitado · {pretty(p.due)}
+                  </>
+                )}
+              </p>
+            ))}
+            <small>
+              Resumen del encargo. Sin validez como factura ni justificante de
+              pago.
+            </small>
+            <div>
+              <button className={css.main} onClick={() => window.print()}>
+                Imprimir o guardar PDF
+              </button>
+              <button
+                onClick={() =>
+                  document
+                    .querySelector<HTMLDialogElement>("#ficha-pedido")
+                    ?.close()
+                }
+              >
+                Cerrar
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

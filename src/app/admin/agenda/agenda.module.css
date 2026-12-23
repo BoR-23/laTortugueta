@@ -584,3 +584,56 @@
     font-size: 16px;
   }
 }
+.single {
+  max-width: 760px;
+  margin: auto;
+}
+.app .weekday {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 5px 0;
+}
+.weekday span {
+  display: block;
+  font-weight: 400;
+}
+.sheet {
+  margin: auto;
+  padding: 24px;
+  width: min(94vw, 600px);
+  max-height: 90vh;
+  overflow: auto;
+  color: #183e36;
+  border: 0;
+  border-radius: 16px;
+  background: white;
+}
+.sheet::backdrop {
+  background: #0b241e88;
+}
+.sheet p {
+  border-top: 1px solid #ccc;
+  padding: 10px 0;
+  break-inside: avoid;
+}
+@media print {
+  body:has(.sheet[open])
+    *:not(:has(.sheet[open])):not(.sheet):not(.sheet *) {
+    display: none !important;
+  }
+  .app .sheet[open] {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .sheet[open]::backdrop {
+    background: white;
+  }
+  .app .sheet[open] button {
+    display: none;
+  }
+}

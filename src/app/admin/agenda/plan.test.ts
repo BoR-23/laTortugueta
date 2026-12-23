@@ -112,3 +112,21 @@ it("reserva más trabajo para Cigrons y permite corregir el peso", () => {
   );
   expect(pairs[8].knit > pairs[0].knit).toBe(true);
 });
+import { nextNumber } from "./plan";
+it("no confunde el teléfono del cliente con un pedido ni reutiliza el último número", () => {
+  expect(
+    nextNumber({
+      ...empty,
+      orders: [{ id: "a", client: "600123456", pairs: [], done: [] }],
+    }),
+  ).toBe(2239);
+  expect(
+    nextNumber({
+      ...empty,
+      orders: [
+        { id: "b", client: "Ana", reference: "2242 MW", pairs: [], done: [] },
+      ],
+    }),
+  ).toBe(2243);
+  expect(nextNumber({ ...empty, lastNumber: 2245 })).toBe(2246);
+});

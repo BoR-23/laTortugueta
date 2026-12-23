@@ -22,12 +22,14 @@ export type Pair = Line & {
   arrival: string;
 };
 export type Order = {
+  reference?: string;
   id: string;
   client: string;
   pairs: Pair[];
   done: string[];
 };
 export type Book = {
+  lastNumber?: number;
   stock?: Record<string, number>;
   orders: Order[];
   closed: string[];
@@ -362,7 +364,7 @@ export function tasks(o: Order) {
         p,
         id: o.id,
         key: i + "-" + label,
-        client: o.client,
+        client: orderTitle(o),
         done: ["Enviar al cliente", "Comprobar llegada"].includes(label)
           ? o.pairs.every(
               (x, k) => x.ship !== p.ship || o.done.includes(k + "-" + label),
@@ -370,4 +372,24 @@ export function tasks(o: Order) {
           : o.done.includes(i + "-" + label),
       }));
   });
+}
+
+export function orderTitle(o: Order) {
+  return o.reference ? "Pedido " + o.reference + " · " + o.client : o.client;
+}
+export function nextNumber(book: Book) {
+  return (
+    1 +
+    Math.max(
+      2238,
+      book.lastNumber || 0,
+      ...book.orders.map((o) =>
+        Number(
+          (o.reference || (o.pairs[0]?.stage ? o.client : "")).match(
+            /^(?:Pedido )?(\d{4,7})\b/,
+          )?.[1] || 0,
+        ),
+      ),
+    )
+  );
 }
