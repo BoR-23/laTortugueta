@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { plan, empty, tasks, cap, add, monday } from "./plan";
+import {
+  plan,
+  empty,
+  tasks,
+  cap,
+  add,
+  monday,
+  type Book,
+  effort,
+} from "./plan";
 const line = {
   model: "Santa Bàrbara",
   qty: 10,
@@ -32,13 +41,10 @@ describe("Taller", () => {
       "",
       now,
     );
-    for (const key of ["knit", "stitch"] as const) {
-      const all = [...pairs, ...more];
-      for (const p of all)
-        expect(all.filter((x) => x[key] === p[key]).length).toBeLessThanOrEqual(
-          cap(p[key])[key === "knit" ? 0 : 1],
-        );
-    }
+    verifyCapacity({
+      ...empty,
+      orders: [{ id: "1", client: "A", done: [], pairs: [...pairs, ...more] }],
+    });
   });
   it("avisa cuando no llega y protege los descansos", () => {
     const closed = ["2026-12-28"];
@@ -195,12 +201,17 @@ it("pondera el bordado sin cambiar el tejido y deja corregirlo", () => {
     ...empty,
     orders: [{ pairs, id: "t", client: "T", done: [] }],
   };
-  expect(load(book, pairs[0].stitch)[1]).toBe(2);
-  const late = forecast(book, "2027-03-08").orders[0].pairs;
-  expect(late.every((p) => cap(p.stitch)[1] >= 2)).toBe(true);
-  expect(late[0].stitch).not.toBe(late[1].stitch);
+  expect(pairs[1].stitchStart).toBe(pairs[0].stitch);
+  expect(load(book, pairs[0].stitch)[1]).toBe(3);
+  expect(load(book, pairs[1].stitch)[1]).toBe(1);
+  const late = forecast(book, "2027-03-08");
+  expect(late.orders[0].pairs.map((p) => [p.stitchStart, p.stitch])).toEqual([
+    ["2027-03-15", "2027-03-22"],
+    ["2027-03-29", "2027-04-05"],
+  ]);
+  verifyCapacity(late);
 });
-it("avisa si diez Santa Bárbara ya no caben antes de abril", () => {
+it("puede completar diez Santa Bárbara antes del 12 de abril", () => {
   const pairs = plan(
     empty,
     [
@@ -210,6 +221,112 @@ it("avisa si diez Santa Bárbara ya no caben antes de abril", () => {
     "2027-04-12",
     now,
   );
-  expect(pairs.some((p) => p.arrival > p.due)).toBe(true);
+  expect(pairs.every((p) => p.arrival <= p.due)).toBe(true);
   expect(pairs[0].arrival <= pairs[0].due).toBe(true);
+});
+
+function verifyCapacity(book: Book) {
+  const all = book.orders.flatMap((o) => o.pairs);
+  const weeks = new Set(
+    all
+      .flatMap((p) => [p.knit, p.stitch, p.stitchStart])
+      .filter((w): w is string => !!w),
+  );
+  const totals = [0, 0];
+  for (const week of weeks) {
+    const used = load(book, week);
+    const limit = book.closed.includes(week) ? [0, 0] : cap(week);
+    for (const i of [0, 1]) {
+      expect(used[i], week).toBeLessThanOrEqual(limit[i]);
+      totals[i] += used[i];
+    }
+  }
+  expect(totals).toEqual([
+    all.reduce((n, p) => n + effort(p), 0),
+    all.reduce((n, p) => n + (p.stitch ? embroideryCost(p) : 0), 0),
+  ]);
+}
+
+it("respeta cierres y medias plazas al reprogramar y vender sobre la previsión", () => {
+  const closed = ["2027-03-15", "2027-04-12"];
+  const lines = [
+    { ...line, qty: 12, model: "Fonteta" },
+    { ...line, qty: 8 },
+  ];
+  const pairs = plan({ ...empty, closed }, lines, "", "2027-02-15");
+  const source = {
+    closed,
+    orders: [{ id: "1", client: "A", pairs, done: [] }],
+  };
+  verifyCapacity(source);
+  const delayed = forecast(source, "2027-03-08");
+  verifyCapacity(delayed);
+  expect(forecast(delayed, "2027-03-08")).toEqual(delayed);
+  const next = plan(delayed, lines, "", "2027-03-08");
+  verifyCapacity({
+    ...delayed,
+    orders: [
+      ...delayed.orders,
+      { id: "2", client: "B", pairs: next, done: [] },
+    ],
+  });
+  for (const p of [...delayed.orders[0].pairs, ...next]) {
+    expect((p.stitchStart || p.stitch) > p.knit).toBe(true);
+    if (p.stitchStart) expect(add(p.stitchStart, 7)).toBe(p.stitch);
+    expect(p.ship >= add(p.stitch, 3)).toBe(true);
+  }
+  expect(next.some((p) => p.arrival > "2027-04-12")).toBe(true);
+});
+
+it("mantiene los pares enviados y las etapas terminadas cuando otro par se retrasa", () => {
+  const pairs = plan(empty, [{ ...line, qty: 5 }], "", now);
+  pairs[0] = {
+    ...pairs[0],
+    sentOn: "2027-01-21",
+    parcel: "1",
+    arrival: "2027-01-26",
+  };
+  const done = [
+    "1-Enviar al cliente",
+    "2-Recoger de Asun",
+    "3-Recibir y revisar",
+  ];
+  const source = { ...empty, orders: [{ id: "1", client: "A", pairs, done }] };
+  const shifted = forecast(source, "2027-03-08").orders[0].pairs;
+  expect(shifted.slice(0, 2)).toEqual(pairs.slice(0, 2));
+  expect(shifted[2].stitch).toBe(pairs[2].stitch);
+  expect(shifted[2].stitchStart).toBe(pairs[2].stitchStart);
+  expect(shifted[3].knit).toBe(pairs[3].knit);
+  expect(shifted[3].stitch !== pairs[3].stitch).toBe(true);
+  expect(shifted[4].knit).toBe("2027-03-08");
+});
+
+it("programa los avisos una sola vez por par y confirma solo las tallas conocidas", () => {
+  const pairs = plan(
+    empty,
+    [
+      { ...line, qty: 1 },
+      { ...line, qty: 1, size: " ", embroidery: false },
+    ],
+    "",
+    now,
+  );
+  const order = {
+    id: "1",
+    client: "A",
+    pairs,
+    done: ["0-Avisada Loli"],
+    materialConfirmed: true,
+  };
+  const list = tasks(order);
+  expect(
+    list.filter((t) => t.label === "Confirmar hilo y talla").map((t) => t.done),
+  ).toEqual([true, false]);
+  expect(
+    list.filter((t) => t.label === "Avisada Loli").map((t) => t.done),
+  ).toEqual([true, false]);
+  expect(
+    list.filter((t) => t.label === "Avisada Asun").map((t) => t.day),
+  ).toEqual([add(pairs[0].knit, 1)]);
+  expect(tasks({ ...order, materialConfirmed: false })[0].done).toBe(false);
 });

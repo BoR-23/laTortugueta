@@ -1,0 +1,1272 @@
+[
+ {
+  "name": "3-Fonts",
+  "price": 50,
+  "embroidered": true
+ },
+ {
+  "name": "3-Fonts con dos Letras",
+  "price": 82,
+  "embroidered": false
+ },
+ {
+  "name": "3-Fonts con Letra",
+  "price": 78,
+  "embroidered": false
+ },
+ {
+  "name": "Acacia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Ador",
+  "price": 105,
+  "embroidered": true
+ },
+ {
+  "name": "Agres",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Agullent",
+  "price": 105,
+  "embroidered": true
+ },
+ {
+  "name": "Alberri",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Alcocer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Alfabega",
+  "price": 87,
+  "embroidered": true
+ },
+ {
+  "name": "Alqueria",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Alt Del Castellet",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Alt Del Porti",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Alzira",
+  "price": 98,
+  "embroidered": true
+ },
+ {
+  "name": "Amadorio",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Arenal",
+  "price": 105,
+  "embroidered": true
+ },
+ {
+  "name": "Aspe",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Auro",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Avellaner",
+  "price": 124,
+  "embroidered": true
+ },
+ {
+  "name": "Avet",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Baix Maestrat",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Bambu",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Barx",
+  "price": 160,
+  "embroidered": true
+ },
+ {
+  "name": "Bec De L´aguila",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Belluga",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benajer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benamer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benamer con dos Letras",
+  "price": 82,
+  "embroidered": false
+ },
+ {
+  "name": "Benamer con Letra",
+  "price": 78,
+  "embroidered": false
+ },
+ {
+  "name": "Benferri",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Beniali",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benicarlo",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benifallim",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benimarfull",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benimeli",
+  "price": 94,
+  "embroidered": true
+ },
+ {
+  "name": "Benirrama",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Benisaido",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Benissiva",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Borriana",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Bugarra",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Bussot",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cabeço D'or",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cabriel",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Calderona",
+  "price": 145,
+  "embroidered": true
+ },
+ {
+  "name": "Camelia",
+  "price": 145,
+  "embroidered": true
+ },
+ {
+  "name": "Camforer",
+  "price": 130,
+  "embroidered": true
+ },
+ {
+  "name": "Campanula",
+  "price": 98,
+  "embroidered": true
+ },
+ {
+  "name": "Cantacuc",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Canyis",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cap Roig",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Caroig",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Carraixet",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Castalla",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Castanyer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Castelar",
+  "price": 178,
+  "embroidered": true
+ },
+ {
+  "name": "Castell De Biar",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cati",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Caudete",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cava Alta",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Cava Gran",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Cedre",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cervera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Chera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Chiva",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Chovar",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cigrons",
+  "price": 80,
+  "embroidered": false
+ },
+ {
+  "name": "Cinc Torres",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Cirerer",
+  "price": 135,
+  "embroidered": true
+ },
+ {
+  "name": "Cistella",
+  "price": 128,
+  "embroidered": true
+ },
+ {
+  "name": "Clasico",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Clavellina",
+  "price": 86,
+  "embroidered": true
+ },
+ {
+  "name": "Cocentaina",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Confrides",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Consol",
+  "price": 90,
+  "embroidered": true
+ },
+ {
+  "name": "Corbera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Dafne",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Datilera",
+  "price": 150,
+  "embroidered": true
+ },
+ {
+  "name": "Drago",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Cabanyal",
+  "price": 120,
+  "embroidered": true
+ },
+ {
+  "name": "El Campell",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Campello",
+  "price": 91,
+  "embroidered": true
+ },
+ {
+  "name": "El Canyar",
+  "price": 150,
+  "embroidered": true
+ },
+ {
+  "name": "El Comtat",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Fondo",
+  "price": 140,
+  "embroidered": true
+ },
+ {
+  "name": "El Genoves",
+  "price": 120,
+  "embroidered": true
+ },
+ {
+  "name": "El Nespler",
+  "price": 96,
+  "embroidered": true
+ },
+ {
+  "name": "El Pinaret",
+  "price": 78,
+  "embroidered": false
+ },
+ {
+  "name": "El Pontonet",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Saler",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Salt",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "El Terrer",
+  "price": 118,
+  "embroidered": true
+ },
+ {
+  "name": "El Turia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Els Banyets",
+  "price": 95,
+  "embroidered": true
+ },
+ {
+  "name": "Els Llençols",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Els Millars",
+  "price": 130,
+  "embroidered": true
+ },
+ {
+  "name": "Els Moros",
+  "price": 115,
+  "embroidered": true
+ },
+ {
+  "name": "Els Moros con Letra",
+  "price": 115,
+  "embroidered": true
+ },
+ {
+  "name": "Els Ports",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Elx",
+  "price": 102,
+  "embroidered": true
+ },
+ {
+  "name": "Esbarzer",
+  "price": 122,
+  "embroidered": true
+ },
+ {
+  "name": "Estrago",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Faig",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Figuera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Filosa",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Fleix",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Font Dels Teixos",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Font Roja",
+  "price": 102,
+  "embroidered": true
+ },
+ {
+  "name": "Font Vella",
+  "price": 116,
+  "embroidered": true
+ },
+ {
+  "name": "Fonteta",
+  "price": 175,
+  "embroidered": true
+ },
+ {
+  "name": "Fontilles",
+  "price": 135,
+  "embroidered": true
+ },
+ {
+  "name": "Forada",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Forcall",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Fuente Cobre",
+  "price": 80,
+  "embroidered": false
+ },
+ {
+  "name": "Gandia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Gatova",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Geldo",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Gerbera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Ginebral",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Gladiol",
+  "price": 84,
+  "embroidered": true
+ },
+ {
+  "name": "Gorga",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Granero",
+  "price": 50,
+  "embroidered": true
+ },
+ {
+  "name": "Grosella",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Horta D'alacant",
+  "price": 190,
+  "embroidered": true
+ },
+ {
+  "name": "Horta De Valencia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Irta",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "L'alacanti",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "L'albir",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "L'Albufera",
+  "price": 116,
+  "embroidered": true
+ },
+ {
+  "name": "L'alcoia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Costera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Fuentona",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Grana",
+  "price": 88,
+  "embroidered": true
+ },
+ {
+  "name": "La Llacuneta",
+  "price": 112,
+  "embroidered": true
+ },
+ {
+  "name": "La Lleona",
+  "price": 104,
+  "embroidered": false
+ },
+ {
+  "name": "La Orenga",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Safor",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Senia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "La Torre",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "La Vila",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Lavanda",
+  "price": 114,
+  "embroidered": true
+ },
+ {
+  "name": "Les Aguiles",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Les Llacunes",
+  "price": 160,
+  "embroidered": true
+ },
+ {
+  "name": "Les Rotes",
+  "price": 100,
+  "embroidered": true
+ },
+ {
+  "name": "Les Salines",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Liles",
+  "price": 145,
+  "embroidered": true
+ },
+ {
+  "name": "Lilium",
+  "price": 130,
+  "embroidered": true
+ },
+ {
+  "name": "Llambrusca",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Lletra De Reina",
+  "price": 145,
+  "embroidered": true
+ },
+ {
+  "name": "Lletra En Flors",
+  "price": 94,
+  "embroidered": true
+ },
+ {
+  "name": "Llimoner",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Llisos",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Llombay",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Llorer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Los Cloticos",
+  "price": 110,
+  "embroidered": true
+ },
+ {
+  "name": "Magnolia",
+  "price": 50,
+  "embroidered": true
+ },
+ {
+  "name": "Magrana",
+  "price": 96,
+  "embroidered": true
+ },
+ {
+  "name": "Malacara",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Malla Del Llop",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mallorca",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Malvarrosa",
+  "price": 90,
+  "embroidered": true
+ },
+ {
+  "name": "Marcial",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Margarida",
+  "price": 110,
+  "embroidered": true
+ },
+ {
+  "name": "Maria Luisa",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Marjal",
+  "price": 90,
+  "embroidered": true
+ },
+ {
+  "name": "Marxivol",
+  "price": 110,
+  "embroidered": true
+ },
+ {
+  "name": "Menejador",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mestalla",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Millena",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mimosa",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mola D Ares",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mola D Ares con Letra",
+  "price": 78,
+  "embroidered": false
+ },
+ {
+  "name": "Moli",
+  "price": 154,
+  "embroidered": true
+ },
+ {
+  "name": "Monover",
+  "price": 100,
+  "embroidered": true
+ },
+ {
+  "name": "Montgo",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Montlleo",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Montlleo Bordado",
+  "price": 94,
+  "embroidered": true
+ },
+ {
+  "name": "Montlleo con dos Letras",
+  "price": 86,
+  "embroidered": false
+ },
+ {
+  "name": "Morella",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Mutxamel",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Nord",
+  "price": 100,
+  "embroidered": true
+ },
+ {
+  "name": "Olivera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Orenga",
+  "price": 110,
+  "embroidered": true
+ },
+ {
+  "name": "Orito",
+  "price": 92,
+  "embroidered": true
+ },
+ {
+  "name": "Paiporta",
+  "price": 92,
+  "embroidered": true
+ },
+ {
+  "name": "Palancia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Panta De Tibi",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Papallona",
+  "price": 140,
+  "embroidered": true
+ },
+ {
+  "name": "Pas Dels Bandolers",
+  "price": 150,
+  "embroidered": true
+ },
+ {
+  "name": "Paterna",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Pedrera",
+  "price": 88,
+  "embroidered": true
+ },
+ {
+  "name": "Penya Migjorn",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Pit Roig",
+  "price": 160,
+  "embroidered": false
+ },
+ {
+  "name": "Pla De L'arc",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Plana Baixa",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Polaina",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Poliol",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Polop",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Pruner",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Punta Del Corb",
+  "price": 100,
+  "embroidered": true
+ },
+ {
+  "name": "Querol",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Ramellet",
+  "price": 112,
+  "embroidered": true
+ },
+ {
+  "name": "Ratlles",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Reina De La Nit",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Relleu",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Ribera Baixa",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Riu Algar",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Riu Gorgos",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Riu Segura",
+  "price": 90,
+  "embroidered": true
+ },
+ {
+  "name": "Romer",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Sabinar",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Sagunt",
+  "price": 145,
+  "embroidered": true
+ },
+ {
+  "name": "Sant Antoni",
+  "price": 102,
+  "embroidered": true
+ },
+ {
+  "name": "Sant Jordi",
+  "price": 102,
+  "embroidered": true
+ },
+ {
+  "name": "Sant Pasqual",
+  "price": 160,
+  "embroidered": true
+ },
+ {
+  "name": "Santa Barbara",
+  "price": 375,
+  "embroidered": true
+ },
+ {
+  "name": "Santa Catalina",
+  "price": 130,
+  "embroidered": true
+ },
+ {
+  "name": "Santa Faç",
+  "price": 110,
+  "embroidered": true
+ },
+ {
+  "name": "Santa Lluçia",
+  "price": 94,
+  "embroidered": true
+ },
+ {
+  "name": "Sarga",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Sauc",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Savina",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Sedavi",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Segorbe",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Sella",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Serra del Cid",
+  "price": 98,
+  "embroidered": true
+ },
+ {
+  "name": "Serra Gelada",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Set Llunes",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Setla",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Simarro",
+  "price": 80,
+  "embroidered": true
+ },
+ {
+  "name": "Sing",
+  "price": 47,
+  "embroidered": false
+ },
+ {
+  "name": "Solana",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Taronger",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Teixera",
+  "price": 125,
+  "embroidered": true
+ },
+ {
+  "name": "Teuladi",
+  "price": 106,
+  "embroidered": true
+ },
+ {
+  "name": "Tiler",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Todolella",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Torero",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Tossal",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Trencacaps",
+  "price": 98,
+  "embroidered": true
+ },
+ {
+  "name": "Tudons",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Tuejar",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Turballos",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Turia",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Utiel",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Vall D Alba",
+  "price": 104,
+  "embroidered": true
+ },
+ {
+  "name": "Vall De Cofrents",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Vall De Gallinera",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Vall De Pop",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Valle De Corneja",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Verema",
+  "price": 160,
+  "embroidered": true
+ },
+ {
+  "name": "Xeraco",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Xixarra",
+  "price": 50,
+  "embroidered": false
+ },
+ {
+  "name": "Xixona",
+  "price": 120,
+  "embroidered": true
+ },
+ {
+  "name": "Xulilla",
+  "price": 50,
+  "embroidered": false
+ }
+]

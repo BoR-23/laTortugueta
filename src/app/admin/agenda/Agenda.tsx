@@ -1,4 +1,8 @@
 "use client";
+import { Journey } from "./Journey";
+import { Backup } from "./Backup";
+import { amount as totalOrder, euros } from "./flow";
+import previewCatalog from "./previewCatalog.json";
 import { Workshop } from "./Workshop";
 import { ReviewDate } from "./ReviewDate";
 import { deliveries, groupOrders, reviseSlip } from "./plan";
@@ -50,19 +54,33 @@ const blank = (): Line => ({
   embroidery: false,
   note: "",
 });
+const pendingLabel = (label: string) => label.replace(/^Avisada /, "Avisar a ");
 const storage = "tortugueta-ensayo-v1";
-type Model = { name: string; embroidered: boolean };
+type Model = { price?: number; name: string; embroidered: boolean };
 export default function Agenda({
   demo,
   initial,
   version,
-  models,
+  models: catalog,
+  salesNumbers = [],
 }: {
   demo: boolean;
   initial: Book;
   version: number;
   models: Model[];
+  salesNumbers?: number[];
 }) {
+  const models: Model[] = demo
+    ? [
+        ...previewCatalog,
+        ...catalog.filter(
+          (m) => !previewCatalog.some((c) => norm(c.name) === norm(m.name)),
+        ),
+      ]
+    : catalog;
+  const [phone, setPhone] = useState(""),
+    [address, setAddress] = useState("");
+  const [work, setWork] = useState<{ who: "Loli" | "Asun"; week: string }>();
   const [raw, setBook] = useState(initial),
     [rev, setRev] = useState(version),
     [busy, setBusy] = useState(false);
@@ -77,6 +95,7 @@ export default function Agenda({
   const [ref, setRef] = useState("");
   const [sheet, setSheet] = useState<Order | null>(null);
   const [accepted, accept] = useState(false);
+  const [snapshot, snapshotOf] = useState("");
   const [edit, setEdit] = useState("");
   const [now, setNow] = useState(today);
   const book = forecast(raw, now);
@@ -95,6 +114,8 @@ export default function Agenda({
   const dirty = !!(
     edit ||
     client ||
+    phone ||
+    address ||
     due ||
     ref ||
     lines.some(
@@ -125,8 +146,11 @@ export default function Agenda({
             l.qty <= 120,
         )
       ) {
+        snapshotOf(d.snapshot || "");
         request(d.requestId || "");
         setClient(d.client);
+        setPhone(d.phone || "");
+        setAddress(d.address || "");
         setDue(d.due);
         setRef(d.ref);
         setEdit(d.edit);
@@ -151,12 +175,15 @@ export default function Agenda({
           draftKey,
           JSON.stringify({
             client,
+            phone,
+            address,
             due,
             ref,
             lines,
             edit,
             accepted,
             requestId,
+            snapshot,
           }),
         );
       else store.removeItem(draftKey);
@@ -166,9 +193,12 @@ export default function Agenda({
   }, [
     restored,
     requestId,
+    snapshot,
     demo,
     draftKey,
     client,
+    phone,
+    address,
     due,
     ref,
     lines,
@@ -184,12 +214,27 @@ export default function Agenda({
         message("No se pudo abrir la prueba guardada.");
       }
     }
+    const requested = new URLSearchParams(location.search).get("pedido");
+    if (requested) {
+      setSearch(requested);
+      setView("Pedidos");
+    }
+    const changed = (e: StorageEvent) => {
+      if (demo && e.key === storage)
+        message(
+          "La agenda ha cambiado en otra pestaña. Recarga antes de continuar.",
+        );
+    };
+    window.addEventListener("storage", changed);
     const timer = setInterval(() => setNow(today()), 30000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("storage", changed);
+    };
   }, [demo]);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => announce(""), 9000);
+    const timer = setTimeout(() => announce(""), 4200);
     return () => clearTimeout(timer);
   }, [notice, rev]);
   async function save(next: Book) {
@@ -331,6 +376,11 @@ export default function Agenda({
   function visit(o: Order) {
     setSearch(o.reference || o.client);
     go("Pedidos");
+    requestAnimationFrame(() =>
+      document
+        .getElementById("order-" + o.id)
+        ?.scrollIntoView({ block: "start" }),
+    );
   }
   const greeting =
     Number(
@@ -348,10 +398,13 @@ export default function Agenda({
   };
   function reset() {
     request("");
+    snapshotOf("");
     setRef("");
     accept(false);
     verify(false);
     setClient("");
+    setPhone("");
+    setAddress("");
     setDue("");
     setEdit("");
     setLines([blank()]);
@@ -369,7 +422,17 @@ export default function Agenda({
     setDay(d);
     go("Hoy");
   }
-  const reference = ref.trim().toUpperCase() || String(nextNumber(raw));
+  const suggested = Math.max(
+    nextNumber(raw),
+    ...salesNumbers.map((n) => n + 1),
+  );
+  const stale =
+    (edit &&
+      snapshot !== JSON.stringify(raw.orders.find((o) => o.id === edit))) ||
+    (requestId &&
+      snapshot !==
+        JSON.stringify(raw.inquiries?.find((q) => q.id === requestId)));
+  const reference = ref.trim().toUpperCase() || String(suggested);
   const duplicate = raw.orders.some(
     (o) =>
       o.id !== edit &&
@@ -379,16 +442,19 @@ export default function Agenda({
         10,
       ) === parseInt(reference, 10),
   );
-  const refError =
-    requestId && !raw.inquiries?.some((q) => q.id === requestId)
-      ? "Esta consulta ya se cerró. Revisa los pedidos antes de continuar."
-      : edit && !raw.orders.some((o) => o.id === edit && !o.done.length)
-        ? "Este pedido ha cambiado. Revisa la ficha antes de continuar."
-        : !/^\d{4,7}(?: [A-Z]{1,3})?$/.test(reference)
-          ? "Escribe el número y, si corresponde, sus letras."
-          : duplicate
-            ? "Ese pedido ya está en la agenda. Búscalo en Pedidos."
-            : "";
+  const refError = stale
+    ? "La ficha original ha cambiado. Descarta este borrador y abre la ficha actual."
+    : salesNumbers.includes(parseInt(reference, 10))
+      ? "Este número ya figura en Ventas. Elige otro."
+      : requestId && !raw.inquiries?.some((q) => q.id === requestId)
+        ? "Esta consulta ya se cerró. Revisa los pedidos antes de continuar."
+        : edit && !raw.orders.some((o) => o.id === edit && !o.done.length)
+          ? "Este pedido ha cambiado. Revisa la ficha antes de continuar."
+          : !/^\d{4,7}(?: [A-Z]{1,3})?$/.test(reference)
+            ? "Escribe el número y, si corresponde, sus letras."
+            : duplicate
+              ? "Ese pedido ya está en la agenda. Búscalo en Pedidos."
+              : "";
   async function reserve() {
     if (refError) return;
     if (
@@ -405,11 +471,33 @@ export default function Agenda({
       message("Ha cambiado el día. Revisa las fechas.");
       return;
     }
-    const order = {
+    const previous = raw.orders.find((o) => o.id === edit);
+    if (edit && (!previous || previous.done.length || previous.paidOn)) {
+      message(
+        "Este pedido ya ha cambiado. Revisa la ficha antes de continuar.",
+      );
+      return;
+    }
+    const order: Order = {
+      ...previous,
+      created: previous?.created || now,
+      phone: phone.trim(),
+      address: address.trim(),
+      materialConfirmed: true,
       id: edit || crypto.randomUUID(),
       client: client.trim(),
       reference,
-      pairs: pairs.map((p) => ({ ...p, due: p.due || p.arrival })),
+      pairs: pairs.map((p) => ({
+        ...p,
+        price:
+          / M/.test(reference) !== / M/.test(previous?.reference || "")
+            ? undefined
+            : (p.price ??
+              (/ M/.test(reference)
+                ? undefined
+                : models.find((m) => norm(m.name) === norm(p.model))?.price)),
+        due: p.due || p.arrival,
+      })),
       done: [],
     };
     if (
@@ -429,7 +517,10 @@ export default function Agenda({
     if (
       history &&
       confirm("¿Deshacer el último cambio guardado?") &&
-      (await save({ ...history, lastNumber: raw.lastNumber }))
+      (await save({
+        ...history,
+        lastNumber: Math.max(raw.lastNumber || 0, history.lastNumber || 0),
+      }))
     ) {
       setHistory(null);
       showReceipt(null);
@@ -443,6 +534,10 @@ export default function Agenda({
     }
   }
   async function saveInquiry() {
+    if (stale) {
+      message("La consulta ha cambiado. Vuelve a abrirla desde Hoy.");
+      return;
+    }
     if (!client.trim() || busy || edit) return;
     const q = {
       id: requestId || crypto.randomUUID(),
@@ -490,52 +585,59 @@ export default function Agenda({
               </small>
             )}
             <small>
-              {pretty(t.day)} · {t.label}
+              {pretty(t.day)} · {t.done ? t.label : pendingLabel(t.label)}
             </small>
           </span>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-
-          onClick={() =>
-            save({
-              ...raw,
-              orders: raw.orders.map((o) =>
-                o.id !== t.id
-                  ? o
-                  : {
-                      ...o,
-                      pairs: t.done
-                        ? o.pairs
-                        : o.pairs.map((p, i) => {
-                            const projected = book.orders.find(
-                              (x) => x.id === o.id,
-                            )!.pairs[i];
-                            return projected.original &&
-                              t.keys.includes(i + "-" + t.label) &&
-                              ![
-                                "Confirmar hilo y talla",
-                                "Revisar fecha anotada",
-                                "Revisar pedido",
-                              ].includes(t.label)
-                              ? projected
-                              : p;
-                          }),
-                      done: t.done
-                        ? o.done.filter((k) => !t.keys.includes(k))
-                        : [...new Set([...o.done, ...t.keys])],
-                    },
-              ),
-            })
-          }
-        >
-          {t.done
-            ? "Volver a pendientes"
-            : t.label === "Revisar pedido"
-              ? "Ya lo revisé"
-              : "Marcar como hecho"}
-        </button>
+        {!t.p.stage ? (
+          <button
+            onClick={() => visit(book.orders.find((o) => o.id === t.id)!)}
+          >
+            Ver pedido
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              save({
+                ...raw,
+                orders: raw.orders.map((o) =>
+                  o.id !== t.id
+                    ? o
+                    : {
+                        ...o,
+                        pairs: t.done
+                          ? o.pairs
+                          : o.pairs.map((p, i) => {
+                              const projected = book.orders.find(
+                                (x) => x.id === o.id,
+                              )!.pairs[i];
+                              return projected.original &&
+                                t.keys.includes(i + "-" + t.label) &&
+                                ![
+                                  "Confirmar hilo y talla",
+                                  "Revisar fecha anotada",
+                                  "Revisar pedido",
+                                ].includes(t.label)
+                                ? projected
+                                : p;
+                            }),
+                        done: t.done
+                          ? o.done.filter((k) => !t.keys.includes(k))
+                          : [...new Set([...o.done, ...t.keys])],
+                      },
+                ),
+              })
+            }
+          >
+            {t.done
+              ? "Volver a pendientes"
+              : t.label === "Revisar pedido"
+                ? "Ya lo revisé"
+                : "Marcar como hecho"}
+          </button>
+        )}
 
         {t.p.stage &&
           !t.done &&
@@ -667,6 +769,7 @@ export default function Agenda({
                       return;
                     reset();
                     request(q.id);
+                    snapshotOf(JSON.stringify(q));
                     setLines(q.lines);
                     setClient(q.client);
                     setDue(q.due);
@@ -704,7 +807,7 @@ export default function Agenda({
                     ? "Hoy hay " +
                       g.n +
                       (g.n === 1 ? " duda que resolver" : " dudas que resolver")
-                    : g.label + " · " + g.n}
+                    : pendingLabel(g.label) + " · " + g.n}
                 </strong>
               </p>
             ))
@@ -723,9 +826,9 @@ export default function Agenda({
             {space.every((n) => n === 0)
               ? "Sin huecos la próxima semana"
               : "Próxima semana · " +
-                space[0] +
+                Math.floor(space[0]) +
                 " huecos para tejer y " +
-                space[1] +
+                Math.floor(space[1]) +
                 " para bordar"}
           </small>
           {riskGroups.length > 0 && (
@@ -850,7 +953,8 @@ export default function Agenda({
                             {list.length > 1 && <b>{list.length} tareas</b>}
                             {[...new Set(list.map((t) => t.label))].map((l) => (
                               <span key={l}>
-                                {list.filter((t) => t.label === l).length} × {l}
+                                {list.filter((t) => t.label === l).length} ×{" "}
+                                {pendingLabel(l)}
                               </span>
                             ))}
                           </>
@@ -922,7 +1026,7 @@ export default function Agenda({
                       return (
                         <div key={label}>
                           <h3>
-                            {label} · {group.length}
+                            {pendingLabel(label)} · {group.length}
                           </h3>
                           {group.map(renderTask)}
                         </div>
@@ -1000,7 +1104,7 @@ export default function Agenda({
                       return (
                         <div key={who} data-full={left <= 0}>
                           <b>
-                            {who} · {used[i]}/{limit}
+                            {who} · {used[i].toLocaleString("es-ES")}/{limit}
                           </b>
                           <progress
                             aria-label={"Cupo semanal de " + who}
@@ -1014,16 +1118,18 @@ export default function Agenda({
                                 ? "Sin huecos"
                                 : left === 1
                                   ? "1 hueco"
-                                  : left + " huecos"}
+                                  : left.toLocaleString("es-ES") + " huecos"}
                           </span>
                         </div>
                       );
                     })
                   )}
                 </div>
-                {book.orders.some((o) =>
-                  tasks(o).some((t) => monday(t.day) === week),
-                ) ? (
+                {!closed &&
+                (used.some((n) => n > 0) ||
+                  book.orders.some((o) =>
+                    tasks(o).some((t) => monday(t.day) === week),
+                  )) ? (
                   <p>
                     Hay tareas reservadas. Revisa los pedidos antes de cerrar.
                   </p>
@@ -1208,7 +1314,7 @@ export default function Agenda({
               className={css.main}
               disabled={conflicts}
               onClick={() => {
-                setRef(String(nextNumber(raw)));
+                setRef(String(suggested));
                 accept(true);
                 requestAnimationFrame(() =>
                   document
@@ -1242,11 +1348,49 @@ export default function Agenda({
                   <option key={c}>{c}</option>
                 ))}
               </datalist>
+              <details open={phone || address ? true : undefined}>
+                <summary>Teléfono y entrega (opcional)</summary>
+                {book.orders
+                  .filter(
+                    (o) =>
+                      norm(client) &&
+                      norm(o.client) === norm(client) &&
+                      (o.phone || o.address),
+                  )
+                  .slice(0, 1)
+                  .map((o) => (
+                    <button
+                      type="button"
+                      key={o.id}
+                      onClick={() => {
+                        setPhone(o.phone || "");
+                        setAddress(o.address || "");
+                      }}
+                    >
+                      Usar datos del pedido {o.reference} · {o.address}
+                    </button>
+                  ))}
+                <label>
+                  Teléfono
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Dirección o recogida en mano
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </label>
+              </details>
               <label>
                 Número de pedido
                 <input
                   value={ref}
-                  placeholder={String(nextNumber(raw))}
+                  placeholder={String(suggested)}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setRef(e.target.value.toUpperCase())}
                 />
@@ -1345,6 +1489,23 @@ export default function Agenda({
       )}
       {view === "Taller" && (
         <Workshop
+          start={work}
+          markBatch={async (items) => {
+            if (
+              await save({
+                ...raw,
+                orders: raw.orders.map((o) => {
+                  const keys = items
+                    .filter((x) => x.id === o.id)
+                    .flatMap((x) => x.keys);
+                  return keys.length
+                    ? { ...o, done: [...new Set([...o.done, ...keys])] }
+                    : o;
+                }),
+              })
+            )
+              announce("Avisos guardados");
+          }}
           book={book}
           busy={busy}
           visit={visit}
@@ -1373,6 +1534,40 @@ export default function Agenda({
       {view === "Pedidos" && (
         <>
           <h2>Pedidos de la agenda</h2>
+          <Backup
+            busy={busy}
+            book={raw}
+            restore={(next) =>
+              save({
+                ...next,
+                lastNumber: Math.max(next.lastNumber || 0, raw.lastNumber || 0),
+              })
+            }
+          />
+          {book.orders.some((o) => !o.pairs[0].stage) && (
+            <details>
+              <summary>
+                Ventas del taller ·{" "}
+                {
+                  book.orders.filter((o) => !o.pairs[0].stage && !o.paidOn)
+                    .length
+                }{" "}
+                sin cobrar
+              </summary>
+              {book.orders
+                .filter((o) => !o.pairs[0].stage)
+                .map((o) => (
+                  <div key={o.id}>
+                    <button onClick={() => visit(o)}>
+                      {orderTitle(o)} · {o.paidOn ? "Cobrado" : "Por cobrar"} ·{" "}
+                      {totalOrder(o) === null
+                        ? "Falta importe"
+                        : euros(totalOrder(o)!)}
+                    </button>
+                  </div>
+                ))}
+            </details>
+          )}
           <label>
             Buscar por número, cliente o modelo
             <input
@@ -1513,7 +1708,7 @@ export default function Agenda({
               imported = !!o.pairs[0].stage,
               ids = members.map((x) => x.id);
             return (
-              <section key={o.id}>
+              <section id={"order-" + o.id} key={o.id}>
                 <h2>
                   {orderTitle(o)} ·{" "}
                   {imported
@@ -1596,48 +1791,70 @@ export default function Agenda({
                     </button>
                   </form>
                 )}
+                {!imported && (
+                  <Journey
+                    order={o}
+                    now={now}
+                    busy={busy}
+                    save={(next) =>
+                      save({
+                        ...raw,
+                        orders: raw.orders.map((x) =>
+                          x.id === o.id ? next : x,
+                        ),
+                      })
+                    }
+                    workshop={(who, week) => {
+                      setWork({ who, week });
+                      go("Taller");
+                    }}
+                  />
+                )}
                 {imported && (
                   <small>
                     Solo trabajos de las listas del taller. Puede haber más
                     artículos en el encargo original.
                   </small>
                 )}
-                {members.map((member) =>
-                  member.pairs.map((p, i) => (
-                    <div className={css.todo} key={member.id + ":" + i}>
-                      <p key={i}>
-                        <b>
-                          {p.model} {p.size}
-                        </b>{" "}
-                        {p.note}
-                        <br />
-                        {p.knit && <>Loli · {pretty(p.knit)}</>}
-                        {p.stitch && (
-                          <>
-                            <br />
-                            Asun · {pretty(p.stitch)}
-                          </>
-                        )}
-                        <br />
-                        {p.ship && (
-                          <>
-                            Enviar · {pretty(p.ship)}
-                            <br />
-                            Llegada estimada · {pretty(p.arrival)}
-                          </>
-                        )}
-                        {p.due && (
-                          <>
-                            <br />
-                            {p.stage ? "Fecha anotada" : "Para el"}{" "}
-                            {pretty(p.due)}
-                          </>
-                        )}
-                      </p>
-                      {imported && slipDate(member, p)}
-                    </div>
-                  )),
-                )}
+                <details open={imported || undefined}>
+                  <summary>Fechas de cada par</summary>
+                  {members.map((member) =>
+                    member.pairs.map((p, i) => (
+                      <div className={css.todo} key={member.id + ":" + i}>
+                        <p key={i}>
+                          <b>
+                            {p.model} {p.size}
+                          </b>{" "}
+                          {p.note}
+                          <br />
+                          {p.knit && <>Loli · {pretty(p.knit)}</>}
+                          {p.stitch && (
+                            <>
+                              <br />
+                              Asun · {pretty(p.stitch)}
+                            </>
+                          )}
+                          <br />
+                          {p.ship && (
+                            <>
+                              Enviar · {pretty(p.ship)}
+                              <br />
+                              Llegada estimada · {pretty(p.arrival)}
+                            </>
+                          )}
+                          {p.due && (
+                            <>
+                              <br />
+                              {p.stage ? "Fecha anotada" : "Para el"}{" "}
+                              {pretty(p.due)}
+                            </>
+                          )}
+                        </p>
+                        {imported && slipDate(member, p)}
+                      </div>
+                    )),
+                  )}
+                </details>
                 <button
                   onClick={() =>
                     open(
@@ -1667,7 +1884,7 @@ export default function Agenda({
                     Ver hoja de pedido
                   </button>
                 )}
-                {!o.pairs[0].stage && !o.done.length && (
+                {!o.pairs[0].stage && !o.done.length && !o.paidOn && (
                   <button
                     onClick={() => {
                       if (
@@ -1682,11 +1899,17 @@ export default function Agenda({
                       request("");
                       setRef(o.reference || "");
                       setEdit(o.id);
+                      snapshotOf(
+                        JSON.stringify(raw.orders.find((x) => x.id === o.id)),
+                      );
                       setClient(o.client);
+                      setPhone(o.phone || "");
+                      setAddress(o.address || "");
                       setDue(o.pairs[0].due);
                       setLines(
                         o.pairs.map((p) => ({
                           model: p.model,
+                          price: p.price,
                           availableFrom: p.availableFrom,
                           size: p.size,
                           note: p.note,
@@ -1705,34 +1928,38 @@ export default function Agenda({
                     Modificar
                   </button>
                 )}
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        imported
-                          ? "¿Retirar " +
-                              (members.length === 1
-                                ? "el apunte"
-                                : "los " + members.length + " apuntes") +
-                              " del " +
-                              o.client.toLowerCase() +
-                              " de la agenda? Comandes y Visual Factu seguirán igual."
-                          : "¿Cancelar " +
-                              orderTitle(o) +
-                              " y liberar todos sus huecos?",
-                      )
-                    ) {
-                      if (edit === o.id) reset();
-                      save({
-                        ...raw,
-                        orders: raw.orders.filter((j) => !ids.includes(j.id)),
-                      });
-                    }
-                  }}
-                >
-                  {imported ? "Retirar grupo de la agenda" : "Cancelar pedido"}
-                </button>
+                {(imported || (!o.done.length && !o.paidOn)) && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          imported
+                            ? "¿Retirar " +
+                                (members.length === 1
+                                  ? "el apunte"
+                                  : "los " + members.length + " apuntes") +
+                                " del " +
+                                o.client.toLowerCase() +
+                                " de la agenda? Comandes y Visual Factu seguirán igual."
+                            : "¿Cancelar " +
+                                orderTitle(o) +
+                                " y liberar todos sus huecos?",
+                        )
+                      ) {
+                        if (edit === o.id) reset();
+                        save({
+                          ...raw,
+                          orders: raw.orders.filter((j) => !ids.includes(j.id)),
+                        });
+                      }
+                    }}
+                  >
+                    {imported
+                      ? "Retirar grupo de la agenda"
+                      : "Cancelar pedido"}
+                  </button>
+                )}
               </section>
             );
           })}

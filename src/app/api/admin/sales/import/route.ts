@@ -1,3 +1,4 @@
+import { ledger, reference } from '../ledger'
 import { salesAccess } from '@/lib/salesAccess'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const { csv } = await request.json()
 
-    if (!csv) {
+    if (typeof csv !== 'string' || !csv.trim()) {
         return NextResponse.json({ error: 'No CSV data provided' }, { status: 400 })
     }
 
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
         if (isExtended) {
             isWholesale = (type === 'M')
         } else {
-            isWholesale = (clientName.toLowerCase().includes('mayor') || (details || '').toLowerCase().includes('mayor'))
+            isWholesale = ((clientName || '').toLowerCase().includes('mayor') || (details || '').toLowerCase().includes('mayor'))
         }
 
         // Calculate Final Price
@@ -195,10 +196,27 @@ export async function POST(request: Request) {
         })
     }
 
+    if (!records.length) {
+        return NextResponse.json({ error: 'No hay pedidos para importar.' }, { status: 400 })
+    }
+    // A reference can span several identical pairs. Check against saved orders
+    // before inserting the entire batch so a rejected upload never imports half an order.
+    try {
+        const known = new Set((await ledger(client)).map(row => reference(row.order_id)))
+        const duplicates = [...new Set(records.map(row => reference(row.order_id)).filter(key => known.has(key)))]
+        if (duplicates.length) {
+            return NextResponse.json({
+                error: 'No se ha importado nada. Ya hay pedidos en Ventas o Agenda con estos números: ' + duplicates.join(', '),
+            }, { status: 409 })
+        }
+    } catch {
+        return NextResponse.json({ error: 'No se pudieron comprobar los pedidos existentes. No se ha importado nada.' }, { status: 503 })
+    }
+
     const { error } = await client.from('sales').insert(records)
 
     if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
+        return NextResponse.json({ error: error.message }, { status: error.code === '23505' ? 409 : 500 })
     }
 
     return NextResponse.json({ message: `Imported ${records.length} records successfully` })

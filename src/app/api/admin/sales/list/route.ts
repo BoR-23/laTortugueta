@@ -1,54 +1,18 @@
 import { salesAccess } from '@/lib/salesAccess'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
+import { formattedSale, ledger, reference } from '../ledger'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
     if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
-  const client = createSupabaseServerClient()
-
-  // Fetch sales joined with products to get image and price
-  // Supabase join syntax: select('*, products(image, price)')
-  const { data: sales, error } = await client
-    .from('sales')
-    .select(`
-      *,
-      products (
-        price,
-        media_assets (
-          url,
-          position
-        )
-      )
-    `)
-    .order('date', { ascending: false })
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  // Flatten the structure for easier frontend consumption
-  const formattedSales = sales.map((sale: any) => {
-    const assets = sale.products?.media_assets || []
-    // Sort by position to get the main image (usually position 0 or 1)
-    assets.sort((a: any, b: any) => (a.position || 0) - (b.position || 0))
-    const image = assets.length > 0 ? assets[0].url : null
-
-    return {
-      ...sale,
-      product_image: image,
-      product_price: sale.products?.price || null
+    try {
+        const rows = await ledger(createSupabaseServerClient(), true)
+        const number = (id: string | null) => Number(reference(id)) || 0
+        rows.sort((a, b) => number(b.order_id) - number(a.order_id))
+        return NextResponse.json(rows.map(formattedSale), { headers: { 'Cache-Control': 'private, no-store' } })
+    } catch {
+        return NextResponse.json({ error: 'No se pudieron consultar las ventas y la agenda.' }, { status: 503 })
     }
-  })
-
-  // Sort by order_id numerically (descending)
-  // order_id format is usually ".1234", so we remove the dot and parse int
-  formattedSales.sort((a: any, b: any) => {
-    const idA = parseInt(a.order_id?.replace('.', '') || '0')
-    const idB = parseInt(b.order_id?.replace('.', '') || '0')
-    return idB - idA
-  })
-
-  return NextResponse.json(formattedSales)
 }

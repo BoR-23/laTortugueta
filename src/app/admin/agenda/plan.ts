@@ -1,4 +1,5 @@
 export type Line = {
+  price?: number;
   model: string;
   availableFrom?: string;
   effort?: number;
@@ -14,6 +15,12 @@ export type Line = {
 };
 export type Pair = Line & {
   line?: number;
+  sentOn?: string;
+  deliveredOn?: string;
+  parcel?: string;
+  tracking?: string;
+  stitchStart?: string;
+  firstShare?: number;
   ready?: string;
   original?: string;
   stage?: "Loli" | "Asun";
@@ -24,6 +31,18 @@ export type Pair = Line & {
   arrival: string;
 };
 export type Order = {
+  phone?: string;
+  address?: string;
+  created?: string;
+  paidOn?: string;
+  shipping?: number;
+  materialConfirmed?: boolean;
+  factu?: {
+    series: string;
+    number: string;
+    customer: string;
+    articles: Record<string, string>;
+  };
   reference?: string;
   id: string;
   client: string;
@@ -85,12 +104,18 @@ export function embroideryCost(l: Pick<Line, "model" | "stitchEffort">) {
     ? 1.5
     : 1;
 }
+// A difficult design can use one full slot now and the balance next week.
+// Both booking and forecasting must reserve exactly the same shares.
+function canSplit(cost: number, free: number, next: number) {
+  return cost > 1 && free >= 1 && next >= cost - 1;
+}
 export function load(book: Book, week: string) {
   const used = [0, 0];
   for (const o of book.orders)
     for (const p of o.pairs) {
       if (p.knit === week) used[0] += effort(p);
-      if (p.stitch === week) used[1] += embroideryCost(p);
+      if (p.stitch === week) used[1] += embroideryCost(p) - (p.firstShare || 0);
+      if (p.stitchStart === week) used[1] += p.firstShare || 0;
     }
   return used;
 }
@@ -157,10 +182,23 @@ function allocate(
     for (let i = 0; i < weeks.length; i++) {
       if (slots[i][0] < effort(l) || book.closed.includes(add(weeks[i], -7)))
         continue;
-      let j = i;
+      let j = i,
+        firstShare = 0;
       if (l.embroidery) {
         j++;
-        while (j < weeks.length && slots[j][1] < embroideryCost(l)) j++;
+        const required = embroideryCost(l);
+        while (j < weeks.length && slots[j][1] < required) {
+          if (
+            j + 1 < weeks.length &&
+            canSplit(required, slots[j][1], slots[j + 1][1]) &&
+            !book.closed.includes(add(weeks[j + 1], 7))
+          ) {
+            firstShare = 1;
+            j++;
+            break;
+          }
+          j++;
+        }
       }
       if (j >= weeks.length) break;
       if (book.closed.includes(add(weeks[j], 7))) continue;
@@ -188,6 +226,8 @@ function allocate(
         best = {
           ...l,
           knit: weeks[i],
+          stitchStart: firstShare ? weeks[j - 1] : undefined,
+          firstShare: firstShare || undefined,
           stitch: l.embroidery ? weeks[j] : "",
           ready: ship,
           ship,
@@ -198,7 +238,10 @@ function allocate(
     }
     if (!best) throw Error("No quedan huecos en los próximos dos años.");
     slots[ki][0] -= effort(l);
-    if (best.stitch) slots[si][1] -= embroideryCost(l);
+    if (best.stitch) {
+      slots[si][1] -= embroideryCost(l) - (best.firstShare || 0);
+      if (best.firstShare) slots[si - 1][1] -= best.firstShare;
+    }
     pairs.push(best);
   }
   combine(pairs);
@@ -270,76 +313,104 @@ export function forecast(source: Book, now: string) {
       pairs: o.pairs.map((p) => ({ ...p })),
     })),
   };
+  const shipped = (o: Order, i: number) =>
+    Boolean(
+      o.pairs[i].sentOn ||
+      o.pairs[i].deliveredOn ||
+      o.done.includes(i + "-Enviar al cliente") ||
+      o.done.includes(i + "-Comprobar llegada"),
+    );
   const work = book.orders.flatMap((o) =>
-    o.pairs.map((p, i) => ({
-      o,
-      p,
-      i,
-      done: (label: string) => o.done.includes(i + "-" + label),
-    })),
+    o.pairs.map((p, i) => {
+      const done = (label: string) => o.done.includes(i + "-" + label);
+      const stitched =
+        shipped(o, i) ||
+        done("Recoger de Asun") ||
+        done("Revisar recogida de Asun") ||
+        (!!p.stitchStart &&
+          p.stitchStart < current &&
+          current <= p.stitch &&
+          done("Avisada Asun") &&
+          !book.closed.includes(p.stitch));
+      const knitted =
+        stitched ||
+        done("Avisada Asun") ||
+        done("Recibir y revisar") ||
+        done("Confirmar salida de Loli");
+      return { p, knit: knitted, stitch: stitched };
+    }),
   );
+  const moved = new Set<Pair>();
   for (const stage of ["knit", "stitch"] as const) {
     const index = stage === "knit" ? 0 : 1;
     const used = new Map<string, number>();
+    const reserve = (w: string, cost: number) =>
+      used.set(w, (used.get(w) || 0) + cost);
+    const free = (w: string) =>
+      book.closed.includes(w) ? 0 : cap(w)[index] - (used.get(w) || 0);
+    const start = (p: Pair) => (index ? p.stitchStart || p.stitch : p.knit);
     const queue = work
       .filter(({ p }) => p[stage])
       .sort(
         (a, b) =>
-          a.p[stage].localeCompare(b.p[stage]) ||
+          start(a.p).localeCompare(start(b.p)) ||
           (a.p.due || "9999").localeCompare(b.p.due || "9999"),
       );
-    let carry = false;
-    for (const { p, done } of queue) {
-      const finished =
-        done("Enviar al cliente") ||
-        done("Comprobar llegada") ||
-        done("Recoger de Asun") ||
-        done("Revisar recogida de Asun") ||
-        (stage === "knit" &&
-          (done("Confirmar salida de Loli") || done("Recibir y revisar")));
-      if (finished) {
-        const w = p[stage];
-        used.set(
-          w,
-          (used.get(w) || 0) + (index ? embroideryCost(p) : effort(p)),
-        );
-      } else if (p[stage] < current) carry = true;
+    // Book all completed work first, even when it comes later in the queue.
+    for (const item of queue) {
+      if (!item[stage]) continue;
+      const { p } = item;
+      reserve(
+        p[stage],
+        index ? embroideryCost(p) - (p.firstShare || 0) : effort(p),
+      );
+      if (index && p.stitchStart) reserve(p.stitchStart, p.firstShare || 0);
     }
-    if (!carry && !queue.some((x) => x.p.original)) continue;
-    for (const { p, done } of queue) {
-      if (
-        done("Enviar al cliente") ||
-        done("Comprobar llegada") ||
-        done("Recoger de Asun") ||
-        done("Revisar recogida de Asun") ||
-        (stage === "knit" &&
-          (done("Confirmar salida de Loli") || done("Recibir y revisar")))
-      )
-        continue;
+    for (const item of queue) {
+      if (item[stage]) continue;
+      const { p } = item;
       const cost = index ? embroideryCost(p) : effort(p);
-      let w = p[stage] < current ? current : p[stage];
+      const originalStart = start(p);
+      let w = originalStart < current ? current : originalStart;
       if (index && p.knit && w <= p.knit) w = add(p.knit, 7);
-      while (
-        book.closed.includes(w) ||
-        (used.get(w) || 0) + cost > cap(w)[index]
-      )
+      // Keep an existing two-week reservation intact when it still fits.
+      const keepSplit =
+        index &&
+        p.stitchStart === w &&
+        p.stitch === add(w, 7) &&
+        canSplit(cost, free(w), free(p.stitch));
+      if (keepSplit) {
+        reserve(w, 1);
+        reserve(p.stitch, cost - 1);
+        continue;
+      }
+      if (index) {
+        delete p.stitchStart;
+        delete p.firstShare;
+      }
+      while (free(w) < cost) {
+        if (index && canSplit(cost, free(w), free(add(w, 7)))) {
+          p.stitchStart = w;
+          p.firstShare = 1;
+          reserve(w, 1);
+          w = add(w, 7);
+          break;
+        }
         w = add(w, 7);
-      used.set(w, (used.get(w) || 0) + cost);
+      }
+      reserve(w, cost - (index ? p.firstShare || 0 : 0));
       if (w !== p[stage]) {
         p.original = p.original || p[stage];
         p[stage] = w;
+        moved.add(p);
       }
     }
   }
   for (const o of book.orders) {
-    const pending = o.pairs.filter(
-      (p, i) =>
-        !p.stage &&
-        !o.done.includes(i + "-Enviar al cliente") &&
-        !o.done.includes(i + "-Comprobar llegada"),
-    );
-    if (!pending.some((p) => p.original)) continue;
+    const pending = o.pairs.filter((p, i) => !p.stage && !shipped(o, i));
+    if (!pending.some((p) => moved.has(p))) continue;
     for (const p of pending) {
+      if (!moved.has(p)) continue;
       let w = p.stitch || p.knit;
       while (book.closed.includes(w) || book.closed.includes(add(w, 7)))
         w = add(w, 7);
@@ -350,6 +421,55 @@ export function forecast(source: Book, now: string) {
     combine(pending);
   }
   return book;
+}
+export const parcelKey = (p: Pair) =>
+  p.parcel ? "sent:" + p.parcel : "plan:" + p.ship;
+export const steps = [
+  "Confirmar hilo y talla",
+  "Avisada Loli",
+  "Confirmar salida de Loli",
+  "Recibir y revisar",
+  "Avisada Asun",
+  "Recoger de Asun",
+  "Enviar al cliente",
+  "Comprobar llegada",
+] as const;
+
+export const referenceNumber = (s?: string | null) =>
+  Number(s?.match(/\d+/)?.[0] || 0);
+export function completed(o: Order, i: number, label: string) {
+  const p = o.pairs[i];
+  if (p.stage) return o.done.includes(i + "-" + label);
+  const at = steps.findIndex((s) => s === label);
+  return (
+    at >= 0 &&
+    (!!p.deliveredOn ||
+      (!!p.sentOn && at <= 6) ||
+      steps
+        .slice(at)
+        .some(
+          (step) =>
+            !(at === 0 && step === steps[1]) && o.done.includes(i + "-" + step),
+        ))
+  );
+}
+export function taskDay(p: Pair, label: string) {
+  switch (label) {
+    case steps[0]:
+    case steps[1]:
+      return add(p.knit, -4);
+    case steps[2]:
+      return p.knit;
+    case steps[3]:
+    case steps[4]:
+      return add(p.knit, 1);
+    case steps[5]:
+      return p.stitch;
+    case steps[6]:
+      return p.sentOn || p.ship;
+    default:
+      return p.deliveredOn || p.arrival;
+  }
 }
 export function tasks(o: Order) {
   return o.pairs.flatMap((p, i) => {
@@ -366,28 +486,34 @@ export function tasks(o: Order) {
         ]
       : [
           [add(p.knit, -4), "Confirmar hilo y talla"],
+          [add(p.knit, -4), "Avisada Loli"],
           [p.knit, "Confirmar salida de Loli"],
           [add(p.knit, 1), "Recibir y revisar"],
-          ...(p.stitch ? [[p.stitch, "Recoger de Asun"]] : []),
-          [p.ship, "Enviar al cliente"],
-          [p.arrival, "Comprobar llegada"],
+          ...(p.stitch
+            ? [
+                [add(p.knit, 1), "Avisada Asun"],
+                [p.stitch, "Recoger de Asun"],
+              ]
+            : []),
+          [p.sentOn || p.ship, "Enviar al cliente"],
+          [p.deliveredOn || p.arrival, "Comprobar llegada"],
         ];
     return steps
       .filter(
         ([, label]) =>
           !["Enviar al cliente", "Comprobar llegada"].includes(label) ||
-          o.pairs.findIndex((x) => x.ship === p.ship) === i,
+          o.pairs.findIndex((x) => parcelKey(x) === parcelKey(p)) === i,
       )
       .map(([day, label]) => ({
         keys: ["Enviar al cliente", "Comprobar llegada"].includes(label)
           ? o.pairs.flatMap((x, k) =>
-              x.ship === p.ship ? [k + "-" + label] : [],
+              parcelKey(x) === parcelKey(p) ? [k + "-" + label] : [],
             )
           : [i + "-" + label],
         packageItems: ["Enviar al cliente", "Comprobar llegada"].includes(label)
-          ? o.pairs.filter((x) => x.ship === p.ship)
+          ? o.pairs.filter((x) => parcelKey(x) === parcelKey(p))
           : [],
-        day,
+        day: p.stage ? day : taskDay(p, label),
         label: label === "Aclarar fecha" ? "Revisar pedido" : label,
         p,
         id: o.id,
@@ -395,9 +521,12 @@ export function tasks(o: Order) {
         client: orderTitle(o),
         done: ["Enviar al cliente", "Comprobar llegada"].includes(label)
           ? o.pairs.every(
-              (x, k) => x.ship !== p.ship || o.done.includes(k + "-" + label),
+              (x, k) => parcelKey(x) !== parcelKey(p) || completed(o, k, label),
             )
-          : o.done.includes(i + "-" + label),
+          : (label === "Confirmar hilo y talla" &&
+              !!p.size.trim() &&
+              !!o.materialConfirmed) ||
+            completed(o, i, label),
       }));
   });
 }

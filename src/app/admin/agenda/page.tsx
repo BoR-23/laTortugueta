@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isPreview, salesAccess } from "@/lib/salesAccess";
 import { createSupabaseServerClient } from "@/lib/supabaseClient";
+import { salesNumbers } from "./references";
 import Agenda from "./Agenda";
 import { empty } from "./plan";
 import fs from "node:fs";
@@ -28,11 +29,12 @@ export default async function Page() {
     return <Agenda models={models} initial={empty} version={0} demo />;
   }
   const db = createSupabaseServerClient();
-  const [catalog, agenda] = await Promise.all([
-    db.from("products").select("name,tags").order("name"),
+  const [catalog, agenda, numbers] = await Promise.all([
+    db.from("products").select("name,tags,price").order("name"),
     db.from("workshop_book").select("body,version").eq("id", 1).single(),
+    salesNumbers(db),
   ]);
-  if (!catalog.data || !agenda.data)
+  if (!numbers || !catalog.data || !agenda.data)
     return (
       <p className="p-8">
         No se pudo abrir la agenda. No reserves hasta recuperar los datos.
@@ -42,10 +44,12 @@ export default async function Page() {
     <Agenda
       models={catalog.data.map((p) => ({
         name: p.name,
+        price: p.price ?? undefined,
         embroidered: /broda|borda/i.test(String(p.tags)),
       }))}
       initial={agenda.data.body}
       version={agenda.data.version}
+      salesNumbers={numbers}
       demo={false}
     />
   );

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { YARN_COLORS } from '@/lib/colors/constants'
 
 // Helper to extract colors from text
@@ -22,34 +23,24 @@ export function SalesDashboard() {
     const [editingId, setEditingId] = useState<string | null>(null)
     const [editForm, setEditForm] = useState<any>({})
 
+    const [loadError, setLoadError] = useState(false)
     const fetchStats = async () => {
         try {
-            const res = await fetch('/api/admin/sales/stats')
-            const data = await res.json()
-            setStats(data)
-            // Also fetch raw sales list if needed, or assume stats endpoint returns it?
-            // For now let's assume we need a separate list endpoint or stats returns it.
-            // Let's fetch the full list here for the table.
-            // Ideally we should have a list endpoint. Let's use the stats one if it returns all, 
-            // or add a list fetch. The stats endpoint currently returns aggregated data.
-            // I'll add a quick fetch for the list.
-            const listRes = await fetch('/api/admin/sales/list') // We need to create this or use a query
-            if (listRes.ok) {
-                const listData = await listRes.json()
-                setSales(listData)
-            }
-        } catch (error) {
-            console.error('Error fetching data:', error)
+            const [summary, list] = await Promise.all([
+                fetch('/api/admin/sales/stats', { cache: 'no-store' }),
+                fetch('/api/admin/sales/list', { cache: 'no-store' })
+            ])
+            if (!summary.ok || !list.ok) throw Error()
+            const [statsData, listData] = await Promise.all([summary.json(), list.json()])
+            setStats(statsData)
+            setSales(listData)
+            setLoadError(false)
+        } catch {
+            setLoadError(true)
         } finally {
             setLoading(false)
         }
     }
-
-    // Temporary fix: since we didn't create a list endpoint, let's fetch directly or use a server action?
-    // I will create a simple list endpoint or just use the client to fetch if possible.
-    // Actually, I can just fetch from the same stats endpoint if I modify it, but better to keep separate.
-    // Let's assume I'll create '/api/admin/sales/list' quickly or just query via a new route.
-    // For now, let's use a direct fetch to a new route I'll create in a moment.
 
     useEffect(() => {
         fetchStats()
@@ -64,7 +55,11 @@ export function SalesDashboard() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ csv: csvData })
             })
-            if (!res.ok) throw new Error('Import failed')
+            if (!res.ok) {
+                const data = await res.json()
+                alert(data.error || 'Error al importar datos')
+                return
+            }
             setCsvData('')
             alert('Importación completada con éxito')
             fetchStats()
@@ -90,7 +85,7 @@ export function SalesDashboard() {
             })
             if (!res.ok) throw new Error('Update failed')
 
-            setSales(sales.map(s => s.id === editingId ? { ...s, ...editForm } : s))
+            await fetchStats()
             setEditingId(null)
         } catch (error) {
             alert('Error al guardar')
@@ -100,12 +95,20 @@ export function SalesDashboard() {
     const deleteSale = async (id: string) => {
         if (!confirm('¿Seguro que quieres borrar este pedido?')) return
         try {
-            await fetch(`/api/admin/sales/${id}`, { method: 'DELETE' })
-            setSales(sales.filter(s => s.id !== id))
+            const response = await fetch(`/api/admin/sales/${id}`, { method: 'DELETE' })
+            if (!response.ok) throw Error()
+            await fetchStats()
         } catch (error) {
             alert('Error al borrar')
         }
     }
+
+    if (loadError) return (
+        <div className="p-8 text-center" role="alert">
+            <p>No se pudieron consultar las ventas y la agenda.</p>
+            <button type="button" className="mt-4 underline" onClick={fetchStats}>Volver a intentar</button>
+        </div>
+    )
 
     if (loading) return <div className="p-8 text-center text-neutral-500">Cargando datos...</div>
 
@@ -132,12 +135,16 @@ export function SalesDashboard() {
                     <p className="text-xs text-neutral-500 truncate">{stats?.upcomingDeliveries?.[0]?.client || ''}</p>
                 </div>
                 <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Ingresos Totales</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Importe de los pares</p>
                     <p className="mt-2 text-3xl font-bold text-neutral-900">
-                        {sales.reduce((sum, sale) => sum + (sale.product_price || 0), 0).toFixed(2)}€
+                        {(sales.reduce((sum, sale) => sum + Math.round(Number(sale.product_price ?? 0) * 100), 0) / 100).toLocaleString('es-ES', {style: 'currency', currency: 'EUR'})}
                     </p>
                 </div>
             </div>
+
+            <p className="text-sm text-neutral-600">
+                El importe excluye los portes y los pares sin precio. Los pedidos de la agenda se actualizan desde su ficha.
+            </p>
 
             {/* Import Box */}
             <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
@@ -293,10 +300,10 @@ export function SalesDashboard() {
                                                         <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-600">T/{sale.size}</span>
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">
-                                                        {sale.product_price ? `${sale.product_price.toFixed(2)}€` : '-'}
+                                                        {sale.product_price != null ? `${Number(sale.product_price).toFixed(2)}€` : 'Sin precio'}
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                                        <button
+                                                        {sale.agenda ? (sale.is_wholesale ? 'Por mayor' : 'Por menor') : <button
                                                             onClick={async () => {
                                                                 if (!confirm(`¿Cambiar a ${sale.is_wholesale ? 'Por menor' : 'Por mayor'}? El precio se actualizará.`)) return
 
@@ -329,7 +336,7 @@ export function SalesDashboard() {
                                                             className={`cursor-pointer hover:underline ${sale.is_wholesale ? 'text-blue-600 font-semibold' : 'text-neutral-500'}`}
                                                         >
                                                             {sale.is_wholesale ? 'Por mayor' : 'Por menor'}
-                                                        </button>
+                                                        </button>}
                                                     </td>
                                                     <td className="px-6 py-4">
                                                         <p className="text-xs text-neutral-600 mb-2">{sale.details}</p>
@@ -350,8 +357,14 @@ export function SalesDashboard() {
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-right">
+                                                        {sale.agenda ? (
+                                                            <Link href={`/admin/agenda?pedido=${encodeURIComponent(sale.order_id)}`} className="text-green-800 underline whitespace-nowrap">
+                                                                Ver en agenda
+                                                            </Link>
+                                                        ) : <>
                                                         <button onClick={() => startEdit(sale)} className="text-neutral-400 hover:text-neutral-900 mr-3">✎</button>
                                                         <button onClick={() => deleteSale(sale.id)} className="text-neutral-400 hover:text-red-600">🗑</button>
+                                                        </>}
                                                     </td>
                                                 </>
                                             )}

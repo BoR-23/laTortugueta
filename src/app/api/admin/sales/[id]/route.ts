@@ -1,3 +1,4 @@
+import { reference, workshop } from '../ledger'
 import { salesAccess } from '@/lib/salesAccess'
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
@@ -8,6 +9,9 @@ export async function PUT(
 ) {
     if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const { id } = await params
+    if (id.startsWith('agenda-')) {
+        return NextResponse.json({ error: 'Gestiona este pedido desde la agenda.' }, { status: 409 })
+    }
     const {
         order_id,
         date,
@@ -23,6 +27,16 @@ export async function PUT(
 
     const client = createSupabaseServerClient()
 
+    if (order_id) {
+        try {
+            const book = await workshop(client)
+            if (book.orders.some(o => o.reference && reference(o.reference) === reference(String(order_id)))) {
+                return NextResponse.json({ error: 'Número reservado en la agenda.' }, { status: 409 })
+            }
+        } catch {
+            return NextResponse.json({ error: 'No se pudo comprobar el número.' }, { status: 503 })
+        }
+    }
     const { error } = await client
         .from('sales')
         .update({
@@ -52,6 +66,9 @@ export async function DELETE(
 ) {
     if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const { id } = await params
+    if (id.startsWith('agenda-')) {
+        return NextResponse.json({ error: 'Gestiona este pedido desde la agenda.' }, { status: 409 })
+    }
     const client = createSupabaseServerClient()
 
     const { error } = await client

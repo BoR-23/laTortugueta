@@ -66,6 +66,7 @@ export function Quick({
         ? {
             ...l,
             model: m.name,
+            price: norm(l.model) === norm(m.name) ? l.price : undefined,
             availableFrom: undefined,
             embroidery: m.embroidered || embroideryCost({ model: m.name }) > 1,
             effort: undefined,
@@ -184,6 +185,7 @@ export function Quick({
                     highlightAt(-1);
                     patch(i, {
                       model,
+                      price: undefined,
                       availableFrom: undefined,
                       effort: undefined,
                       stitchEffort: undefined,
