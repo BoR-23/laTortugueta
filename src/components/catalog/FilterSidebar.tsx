@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import {storeText} from '@/i18n/store'
+import type {Locale} from '@/i18n/dictionaries'
 import type { RefObject } from 'react'
 import type { CategorySidebarNode } from '@/types/categories'
 
@@ -14,6 +16,7 @@ import type {
 } from './catalogFiltering'
 
 interface FilterSidebarProps {
+  locale?: Locale
   collectionTags: TagSummary[]
   descriptorTags: TagSummary[]
   colorCodeSummaries: ColorCodeSummary[]
@@ -88,6 +91,7 @@ const SidebarChevron = ({ open }: { open: boolean }) => (
 )
 
 export const FilterSidebar = ({
+  locale="es",
   collectionTags,
   descriptorTags,
   colorCodeSummaries,
@@ -116,6 +120,7 @@ export const FilterSidebar = ({
   favoritesEnabled = false,
   onClose
 }: FilterSidebarProps) => {
+  const t=storeText(locale)
   const canShare = Boolean(onShareFilters)
   const [openNodes, setOpenNodes] = useState<Record<string, boolean>>({})
 
@@ -156,7 +161,7 @@ export const FilterSidebar = ({
                 : 'border-neutral-200 hover:border-neutral-300 hover:text-neutral-900'
             } ${!isSelectable && !hasChildren ? 'cursor-not-allowed opacity-50' : ''}`}
           >
-            <span className="flex-1">{node.name}</span>
+            <span className="flex-1">{t(node.name)}</span>
             {hasChildren ? (
               <span className="ml-3 flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 text-neutral-500">
                 <SidebarChevron open={isOpen} />
@@ -180,18 +185,15 @@ export const FilterSidebar = ({
           onClick={onClose}
           className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-neutral-900 bg-neutral-900 px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.3em] text-white transition hover:bg-neutral-800 hover:border-neutral-800"
         >
-          Ocultar
+          {t("Cerrar")}
         </button>
       </div>
       <header className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className={sectionTitleClasses}>Filtrar</p>
+              <p className={sectionTitleClasses}>{t("Filtrar")}</p>
             </div>
-            <p className="text-sm leading-relaxed text-neutral-500">
-              {'Búsqueda semántica y filtros combinables por colores, tallas y disponibilidad.'}
-            </p>
             <label htmlFor="catalog-filter-search" className="sr-only">
-              Buscar productos por nombre o descripción
+              {t('Buscar modelo')}
             </label>
             <input
               id="catalog-filter-search"
@@ -199,8 +201,8 @@ export const FilterSidebar = ({
               value={filterState.search}
               ref={searchInputRef}
               onChange={event => onSearchChange(event.target.value)}
-              placeholder="Buscar por nombre, descripcion o alias"
-              className="w-full rounded-xl border border-neutral-200/80 px-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-0"
+              placeholder={t('Buscar modelo')}
+              className="w-full rounded-xl border border-neutral-200/80 px-4 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-0"
             />
             <div className="flex flex-wrap gap-2 text-[11px] uppercase tracking-[0.15em] text-neutral-500">
               {filtersAreActive && (
@@ -209,7 +211,7 @@ export const FilterSidebar = ({
                   onClick={onClearFilters}
                   className="transition hover:text-neutral-900"
                 >
-                  Limpiar filtros
+                  {t("Limpiar filtros")}
                 </button>
               )}
           {canShare && (
@@ -219,10 +221,10 @@ export const FilterSidebar = ({
               className="transition hover:text-neutral-900"
             >
               {shareStatus === 'copied'
-                ? 'Enlace copiado'
+                ? t('Enlace copiado')
                 : shareStatus === 'error'
-                  ? 'Error al copiar'
-                  : 'Copiar enlace'}
+                  ? t('Error al copiar')
+                  : t('Copiar enlace')}
             </button>
           )}
         </div>
@@ -232,72 +234,72 @@ export const FilterSidebar = ({
             onClick={onToggleAvailability}
             className={squareButtonClasses(filterState.onlyAvailable)}
           >
-            Solo disponibles
+            {t("Solo disponibles")}
           </button>
           <button
             type="button"
             onClick={onToggleFavorites}
             className={squareButtonClasses(favoritesEnabled)}
           >
-            Favoritos
+            {t("Favoritos")}
           </button>
         </div>
       </header>
 
           {hasManagedCategories && (
             <section className="space-y-3">
-              <p className={sectionTitleClasses}>Categorías personalizadas</p>
+              <p className={sectionTitleClasses}>{t("Categorías personalizadas")}</p>
               <div className="space-y-1.5">{renderManagedCategories(managedTree)}</div>
             </section>
           )}
 
           <div className="space-y-6">
             <section className="space-y-3">
-              <p className={sectionTitleClasses}>{'Rango de precio (€)'}</p>
+              <p className={sectionTitleClasses}>{t('Rango de precio (€)')}</p>
               <div className="flex items-center gap-3 text-sm text-neutral-600">
                 <input
                   type="number"
                   min={priceStats.min}
                   max={priceStats.max}
-                  value={filterState.priceRange[0]}
+                  aria-label={t("Precio")+" min"} value={filterState.priceRange[0]}
                   onChange={event => onPriceChange(0, Number(event.target.value))}
-                  className="w-full rounded-lg border border-neutral-200/80 px-3 py-2 focus:border-neutral-900 focus:outline-none focus:ring-0"
+                  className="min-w-0 w-full rounded-lg border border-neutral-200/80 px-3 py-2 focus:border-neutral-900 focus:outline-none focus:ring-0"
                 />
                 <span className="text-[11px] uppercase tracking-[0.15em] text-neutral-400">{'€'}</span>
                 <input
                   type="number"
                   min={priceStats.min}
                   max={priceStats.max}
-                  value={filterState.priceRange[1]}
+                  aria-label={t("Precio")+" max"} value={filterState.priceRange[1]}
                   onChange={event => onPriceChange(1, Number(event.target.value))}
-                  className="w-full rounded-lg border border-neutral-200/80 px-3 py-2 focus:border-neutral-900 focus:outline-none focus:ring-0"
+                  className="min-w-0 w-full rounded-lg border border-neutral-200/80 px-3 py-2 focus:border-neutral-900 focus:outline-none focus:ring-0"
                 />
               </div>
             </section>
 
             <section className="space-y-3">
-              <p className={sectionTitleClasses}>Disponibilidad</p>
+              <p className={sectionTitleClasses}>{t("Disponibilidad")}</p>
               <div className="space-y-1.5">
                 <button
                   type="button"
                   onClick={onToggleAvailability}
                   className={listTagClasses(filterState.onlyAvailable)}
                 >
-                  {'Solo con galería'}
+                  {t('Solo con galería')}
                 </button>
                 <button
                   type="button"
                   onClick={onToggleFavorites}
                   className={listTagClasses(favoritesEnabled)}
                 >
-                  {'Solo favoritos guardados'}
+                  {t('Solo favoritos guardados')}
                 </button>
               </div>
             </section>
 
             {sizeSummaries.length > 0 && (
               <section className="space-y-3">
-                <p className={sectionTitleClasses}>Tallas activas</p>
+                <p className={sectionTitleClasses}>{t("Tallas activas")}</p>
                 <div className="space-y-1.5">
                   {sizeSummaries.map(size => (
                     <button
@@ -315,7 +317,7 @@ export const FilterSidebar = ({
 
             {colorCountSummaries.length > 0 && (
               <section className="space-y-3">
-                <p className={sectionTitleClasses}>{'Número de colores'}</p>
+                <p className={sectionTitleClasses}>{t('Número de colores')}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {colorCountSummaries.map(option => (
                     <button
@@ -333,7 +335,7 @@ export const FilterSidebar = ({
 
             {colorCodeSummaries.length > 0 && (
               <section className="space-y-3">
-                <p className={sectionTitleClasses}>{'Paleta (códigos)'}</p>
+                <p className={sectionTitleClasses}>{t('Paleta (códigos)')}</p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {colorCodeSummaries.map(option => (
                     <button
@@ -351,7 +353,7 @@ export const FilterSidebar = ({
 
             {showCollectionFallback && (
               <section className="space-y-3">
-                <p className={sectionTitleClasses}>Colecciones</p>
+                <p className={sectionTitleClasses}>{t("Colecciones")}</p>
                 <div className="space-y-1.5">
                   {collectionTags.map((tag, index) => (
                     <button
@@ -369,7 +371,7 @@ export const FilterSidebar = ({
 
             {descriptorTags.length > 0 && (
               <section className="space-y-3">
-                <p className={sectionTitleClasses}>Atributos / patrones</p>
+                <p className={sectionTitleClasses}>{t("Atributos / patrones")}</p>
                 <div className="space-y-1.5">
                   {descriptorTags.map((tag, index) => (
                     <button
@@ -387,23 +389,23 @@ export const FilterSidebar = ({
           </div>
 
       <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-neutral-500">
-        Ordenar
+        {t("Ordenar")}
         <div className="flex items-center gap-2">
           <select
             value={sortKey}
             onChange={event => onSortChange(event.target.value as SortKey)}
             className="rounded-lg border border-neutral-200/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-600 focus:border-neutral-900 focus:outline-none focus:ring-0"
           >
-            <option value="priority">Orden manual</option>
-            <option value="name">Nombre</option>
-            <option value="price">Precio</option>
-            <option value="views">Popularidad</option>
+            <option value="priority">{t("Orden manual")}</option>
+            <option value="name">{t("Nombre")}</option>
+            <option value="price">{t("Precio")}</option>
+            <option value="views">{t("Popularidad")}</option>
           </select>
           <button
             type="button"
             onClick={() => onSortDirectionChange(sortDirection === 'asc' ? 'desc' : 'asc')}
             className="rounded-lg border border-neutral-200/80 px-2.5 py-2 text-[12px] text-neutral-600 transition hover:border-neutral-900 hover:text-neutral-900"
-            aria-label={sortDirection === 'asc' ? 'Orden ascendente' : 'Orden descendente'}
+            aria-label={sortDirection === 'asc' ? t('Orden ascendente') : t('Orden descendente')}
           >
             {sortDirection === 'asc' ? '↑' : '↓'}
           </button>

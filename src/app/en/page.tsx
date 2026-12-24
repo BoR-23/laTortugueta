@@ -101,7 +101,7 @@ export default async function EnglishHome() {
                 slides={slides}
                 mainH1={dictionary.home.hero.mainH1}
             />
-            <div id="catalogo">
+            <div id="catalogo" className="scroll-mt-20">
                 <TagFilterPanelClient
                     products={visibleProducts}
                     headerCategories={mapCategoriesToDTO(headerCategories)}
@@ -110,7 +110,7 @@ export default async function EnglishHome() {
                 />
             </div>
             {siteSettings.enableTopVisited ? <TopVisitedSection products={topVisitedProducts} dictionary={dictionary.home.topVisited} /> : null}
-            <SeoContentSection />
+            <SeoContentSection locale="en" />
             <TestimonialsSection show={enableTestimonials} dictionary={dictionary.home.testimonials} />
             {siteSettings.enableStoryHighlights ? <StoryHighlightsSection dictionary={dictionary.home.storyHighlights} /> : null}
             <HowToOrderSection dictionary={dictionary.home.howToOrder} />

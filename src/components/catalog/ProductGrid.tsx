@@ -5,11 +5,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 import { ProductImage } from '@/components/common/ProductImage'
 
+import {storeText} from '@/i18n/store'
+import type {Locale} from '@/i18n/dictionaries'
 import type { CatalogProduct, FilterState } from './catalogFiltering'
 
 export type GridColumns = 2 | 3 | 4
 
 interface ProductGridProps {
+  locale?: Locale
   products: CatalogProduct[]
   filterState: FilterState
   filtersAreActive: boolean
@@ -57,6 +60,7 @@ const getResponsiveColumnCount = (gridColumns: GridColumns, viewportWidth: numbe
 }
 
 export const ProductGrid = ({
+  locale="es",
   products,
   filterState,
   filtersAreActive,
@@ -65,6 +69,7 @@ export const ProductGrid = ({
   onToggleFavorite,
   showPopularityBadges = false
 }: ProductGridProps) => {
+  const t=storeText(locale)
   const isFavorite = (id: string) => (favorites ? favorites.has(id) : false)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -208,13 +213,13 @@ export const ProductGrid = ({
 
   return (
     <div className="flex-1">
-      <div className="mb-6 flex flex-col gap-2 text-[11px] uppercase tracking-[0.2em] text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
-        <span>{products.length.toString().padStart(3, '0')} resultados</span>
+      <div aria-live="polite" className="mb-4 flex flex-col gap-2 break-words text-sm text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
+        <span>{products.length} {t(products.length===1?'resultado':'resultados')}</span>
         {filterState.search.trim() && (
-          <span className="text-neutral-600">Buscando: &quot;{filterState.search.trim()}&quot;</span>
+          <span className="text-neutral-600">{t("Buscando")} &quot;{filterState.search.trim()}&quot;</span>
         )}
         {filtersAreActive && !filterState.search.trim() && (
-          <span className="text-neutral-600">Filtros activos</span>
+          <span className="text-neutral-600">{t("Filtros activos")}</span>
         )}
       </div>
 
@@ -235,8 +240,8 @@ export const ProductGrid = ({
                   {onToggleFavorite ? (
                     <button
                       type="button"
-                      aria-label={isFavorite(product.id) ? 'Eliminar de favoritos' : 'Guardar en favoritos'}
-                      className={`absolute right-2 top-2 rounded-full border px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${isFavorite(product.id)
+                      aria-label={t(isFavorite(product.id) ? 'Eliminar de favoritos' : 'Guardar en favoritos')}
+                      className={`absolute right-2 top-2 z-10 h-11 w-11 rounded-full border text-xl font-semibold uppercase tracking-[0.2em] transition ${isFavorite(product.id)
                         ? 'border-neutral-900 bg-neutral-900 text-white'
                         : 'border-white/80 bg-white/80 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900'
                         }`}
@@ -250,9 +255,9 @@ export const ProductGrid = ({
                     </button>
                   ) : null}
                   {showPopularityBadges && typeof product.viewCount === 'number' && product.viewCount >= 100 ? (
-                    <div className="absolute left-2 top-2 rounded-full border border-white bg-black/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-white">
+                    <div className="absolute left-2 top-2 z-10 rounded-full border border-white bg-black/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.3em] text-white">
                       +{product.viewCount}
-                      <span className="ml-1 text-[9px] text-neutral-200">visitas</span>
+                      <span className="ml-1 text-[9px] text-neutral-200">{t("visitas")}</span>
                     </div>
                   ) : null}
                   {product.image ? (
@@ -276,7 +281,7 @@ export const ProductGrid = ({
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs uppercase tracking-[0.3em] text-neutral-400">
-                      Sin imagen
+                      {t("Sin imagen")}
                     </div>
                   )}
                 </div>
@@ -286,7 +291,7 @@ export const ProductGrid = ({
                   </h3>
                   <p className="text-sm text-neutral-600 mt-auto">
                     {product.price.toFixed(2)} €
-                    <span className="ml-1 text-xs uppercase tracking-[0.2em] text-neutral-400" aria-label="y gastos de envío no incluidos">+ envío</span>
+                    <span className="ml-1 text-xs uppercase tracking-[0.2em] text-neutral-400" >{t("+ envío")}</span>
                   </p>
                 </div>
               </Link>

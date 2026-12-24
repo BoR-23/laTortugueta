@@ -1,4 +1,10 @@
-export function SeoContentSection() {
+export function SeoContentSection({locale='es'}:{locale?:'es'|'ca'|'en'}) {
+    if(locale!=='es'){
+        const [title,first,second]=locale==='ca'
+            ? ['Calces per a la indumentària valenciana','Al taller familiar de La Tortugueta, a Alcoi, recuperem dibuixos del segle XVIII i fem calces a mida des de 1989. Teixim cada parell per a les Falles, els grups de danses i la recreació històrica.','Triem amb tu els fils, els colors i els motius del brodat perquè combinen amb la teua indumentària.']
+            : ['Socks for traditional Valencian dress','At our family workshop in Alcoi we have made socks to measure since 1989, reviving eighteenth-century patterns for the Fallas, traditional dance groups and historical reenactments.','We help you choose threads, colours and embroidery that complement your outfit.']
+        return <section className="mx-auto max-w-4xl space-y-5 px-5 py-14 leading-relaxed"><h2 className="text-3xl">{title}</h2><p>{first}</p><p>{second}</p></section>
+    }
     return (
         <section className="border-t border-neutral-200 bg-white" aria-labelledby="seo-title">
             <div className="mx-auto flex max-w-6xl 3xl:max-w-8xl flex-col gap-10 px-4 py-16 sm:px-6 lg:px-8">

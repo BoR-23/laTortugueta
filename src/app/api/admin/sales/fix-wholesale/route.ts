@@ -1,8 +1,10 @@
+import { salesAccess } from '@/lib/salesAccess'
 
 import { NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabaseClient'
 
 export async function POST(request: Request) {
+    if (!(await salesAccess())) return NextResponse.json({ error: 'Acceso restringido' }, { status: 403 })
     const client = createSupabaseServerClient()
 
     // 1. Fetch all sales

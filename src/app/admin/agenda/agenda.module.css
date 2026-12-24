@@ -1,0 +1,1205 @@
+.app {
+  max-width: 760px;
+  margin: auto;
+  padding: 24px 18px 80px;
+  color: #183e36;
+  font-size: 18px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.app h1,
+.app h2 {
+  font-family: Georgia, serif;
+  font-weight: bold;
+  line-height: 1.15;
+  margin: 12px 0;
+}
+.app h1 {
+  font-size: clamp(32px, 6vw, 46px);
+}
+.app h2 {
+  font-size: 26px;
+}
+.app section {
+  border: 1px solid #d5dfd9;
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 20px;
+  margin: 18px 0;
+  background: #fffdf8;
+}
+.top,
+.row,
+.app nav,
+.app a,
+.app button,
+.task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top,
+.row {
+  justify-content: space-between;
+}
+.top span {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+.app button,
+.app input {
+  min-height: 48px;
+  min-width: 0;
+  border: 1px solid #829e92;
+  border-radius: 12px;
+  background: white;
+  padding: 10px 14px;
+  color: inherit;
+  font: inherit;
+}
+.app button {
+  justify-content: center;
+  display: inline-flex;
+  font-weight: 600;
+  margin: 5px 5px 5px 0;
+}
+.app button:hover {
+  background: #e2eee6;
+}
+.app button.main {
+  background: #174e40;
+  color: white;
+  border-color: #174e40;
+}
+.app button:disabled {
+  opacity: 0.5;
+}
+.app nav {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.app nav button {
+  flex: auto;
+  margin: 0;
+  padding: 10px;
+  font-size: 17px;
+}
+.app input {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+  font-weight: 400;
+}
+.app input[type="checkbox"] {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  flex: none;
+  margin: 0;
+  accent-color: #174e40;
+}
+.app input[type="date"] {
+  max-width: 100%;
+  appearance: none;
+}
+.app label,
+.app summary {
+  display: block;
+  font-weight: 600;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.app label.task {
+  display: flex;
+  gap: 14px;
+  font-weight: 400;
+  padding: 12px 0;
+  border-top: 1px solid #d8ded8;
+}
+.task:has(:checked) span {
+  text-decoration: line-through;
+  color: #4d695f;
+}
+.app small {
+  display: block;
+  font-size: 16px;
+  margin: 5px 0 12px;
+}
+.app p {
+  margin: 10px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 0 12px;
+}
+.grid label {
+  min-width: 0;
+}
+.notice,
+.result,
+.warn {
+  background: #e6f1e9;
+  padding: 14px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.notice {
+  font-size: 16px;
+}
+.warn {
+  background: #ffead9;
+  color: #883018;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 20px;
+}
+.days button {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: 0;
+  padding: 7px 0;
+  font-size: 15px;
+}
+.days b {
+  font-size: 19px;
+}
+.days small {
+  margin: 0;
+}
+.options button {
+  width: 100%;
+  justify-content: start;
+  margin: 0 0 5px;
+}
+.app summary {
+  color: #8e391d;
+  margin-bottom: 12px;
+}
+.row input {
+  margin: 0;
+  flex: 1;
+}
+.row button {
+  padding: 9px;
+  margin: 0;
+}
+@media (max-width: 500px) {
+  .app {
+    padding: 16px 12px 60px;
+  }
+  .app nav button {
+    font-size: 16px;
+    padding: 10px 7px;
+  }
+  .app nav svg {
+    display: none;
+  }
+  .app section {
+    padding: 13px;
+  }
+  .row input {
+    padding: 7px;
+    font-size: 16px;
+  }
+  .app nav {
+    gap: 4px;
+  }
+}
+.app .calendar {
+  background: #fff;
+  padding: clamp(8px, 2vw, 20px);
+}
+.calendar h2::first-letter,
+.detail h2::first-letter {
+  text-transform: uppercase;
+}
+.calendar h2,
+.detail h2 {
+  text-align: center;
+  font-size: clamp(20px, 4vw, 27px);
+}
+.calendar .days {
+  text-align: center;
+  gap: 5px;
+  margin: 12px 0;
+}
+.calendar .days > b {
+  font-weight: 600;
+  font-size: 16px;
+}
+.calendar .days button {
+  border: 1px solid #dddeda;
+  line-height: 1.15;
+  padding: 6px 0;
+  min-height: 60px;
+  border-radius: 10px;
+}
+.calendar .days strong {
+  font-size: 21px;
+}
+.calendar .days span {
+  font-size: 15px;
+  min-height: 18px;
+  margin-top: 3px;
+}
+.days button[data-state="Pendiente"] {
+  background: #dcefe7;
+  color: #104938;
+}
+.days button[data-state="Revisar"] {
+  background: #ffdfca;
+  color: #89320d;
+}
+.days button[data-state="Hecho"] {
+  background: #edf1ef;
+  color: #335f50;
+}
+.days button[data-state="Descanso"] {
+  background: repeating-linear-gradient(
+    45deg,
+    #f5f4f1,
+    #f5f4f1 5px,
+    #e6e5e2 5px,
+    #e6e5e2 7px
+  );
+}
+.days button[aria-current="date"] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.calendar .days button[aria-pressed="true"] {
+  border-color: #124c3a;
+  background: #124c3a;
+  color: white;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-size: 15px;
+  margin: 10px 0 16px;
+  font-weight: 600;
+}
+.legend span:nth-child(2) {
+  color: #89320d;
+}
+.app .detail {
+  scroll-margin-top: 85px;
+}
+.detail .row h2 {
+  flex: 1;
+}
+.app .detail h3 {
+  margin: 18px 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #834124;
+}
+.app .detail .task {
+  margin-top: 0;
+}
+.app .detail .task small {
+  margin-bottom: 0;
+}
+.app .detail .task span {
+  min-width: 0;
+}
+.app .detail .task input {
+  flex-shrink: 0;
+}
+.app .detail .row button {
+  flex: none;
+}
+@media (min-width: 950px) {
+  .app.wide {
+    max-width: 1230px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .layout .calendar {
+    position: sticky;
+    top: 88px;
+  }
+  .calendar .days button {
+    min-height: 68px;
+  }
+}
+@media (max-width: 500px) {
+  .calendar .days {
+    gap: 3px;
+  }
+  .calendar .days button {
+    min-height: 54px;
+  }
+  .calendar .days strong {
+    font-size: 19px;
+  }
+  .calendar .days span {
+    font-size: 14px;
+  }
+  .legend {
+    gap: 6px 10px;
+    font-size: 14px;
+  }
+  .calendar .row button,
+  .detail .row button {
+    padding: 7px;
+  }
+}
+.calendar {
+  scroll-margin-top: 85px;
+}
+.capacity {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+.capacity div {
+  flex: 1;
+  background: #e4f2e9;
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  min-width: 0;
+  font-size: 16px;
+}
+.capacity div[data-full="true"] {
+  background: #ffead9;
+  color: #883018;
+}
+.capacity progress {
+  height: 12px;
+  width: 100%;
+  accent-color: #196048;
+  margin: 4px 0;
+}
+.capacity div[data-full="true"] progress {
+  accent-color: #a73d18;
+}
+@media (min-width: 950px) {
+  .app .detail > .row + button {
+    display: none;
+  }
+}
+.capacity progress::-webkit-progress-value {
+  background: #196048;
+}
+.capacity div[data-full="true"] progress::-webkit-progress-value {
+  background: #a73d18;
+}
+.capacity div[data-full="true"] progress::-moz-progress-bar {
+  background: #a73d18;
+}
+.quick {
+  font-size: 17px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 82px 85px 45px;
+  gap: 7px;
+  align-items: center;
+  text-align: center;
+}
+.columns b:first-child {
+  text-align: left;
+}
+.columns input,
+.columns button {
+  margin: 0;
+  width: 100%;
+  padding: 6px;
+  min-height: 44px;
+}
+.columns input[type="number"] {
+  text-align: center;
+  appearance: textfield;
+}
+.columns input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.columns > button:last-child {
+  font-size: 24px;
+  border: 0;
+}
+.line {
+  padding-top: 7px;
+  border-top: 1px solid #d5dfd9;
+}
+.lookup {
+  position: relative;
+}
+.suggest {
+  position: absolute;
+  background: white;
+  z-index: 4;
+  top: 100%;
+  left: 0;
+  width: min(340px, 88vw);
+  box-shadow: 0 6px 24px #14382924;
+  border-radius: 12px;
+}
+.suggest button,
+.suggest button:last-child {
+  display: flex;
+  justify-content: flex-start;
+  font-size: 17px;
+  padding: 10px;
+  border: 1px solid #d5dfd9;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.actions button {
+  font-size: 15px;
+  min-height: 36px;
+  border: none;
+  padding: 2px 3px;
+  color: #245b4d;
+  margin: 1px 0 3px;
+  text-decoration: underline;
+}
+.quick .danger {
+  color: #8e321b;
+  background: #ffead9;
+}
+.quick .arrive {
+  background: #e2eee6;
+}
+.extra {
+  padding: 14px;
+  background: #f8f5ed;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+.extra select {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  background: white;
+  border: 1px solid #829e92;
+  border-radius: 10px;
+}
+@media (max-width: 540px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 83px 46px 54px 27px;
+    gap: 3px;
+    font-size: 15px;
+  }
+  .columns input,
+  .columns button {
+    padding: 4px 1px;
+    font-size: 16px;
+  }
+  .columns input:first-child {
+    padding-left: 5px;
+  }
+  .actions button {
+    font-size: 14px;
+  }
+  .columns > button:last-child {
+    padding: 0;
+  }
+  .suggest button:last-child {
+    font-size: 16px;
+    padding: 9px;
+  }
+}
+.brief {
+  background: #e5f1ea;
+  border-radius: 16px;
+  padding: 12px 20px;
+  margin-top: 12px;
+}
+.brief button {
+  min-height: 38px;
+  margin: 0;
+  padding: 4px 10px;
+}
+.brief h2 {
+  margin: 0 0 5px;
+}
+.brief p {
+  margin: 5px 0;
+}
+.quote {
+  position: sticky;
+  top: 61px;
+  z-index: 4;
+  background: #e6f4eb;
+  border-left: 5px solid #23624e;
+  padding: 10px 14px;
+  margin: 12px 0;
+  line-height: 1.35;
+}
+.quote strong {
+  display: block;
+  font-size: 21px;
+}
+.quick input {
+  scroll-margin-top: 165px;
+}
+
+.quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  gap: 2px;
+}
+.columns .quantity input {
+  grid-row: span 2;
+  height: 100%;
+  padding: 0;
+  font-weight: 600;
+  font-size: 18px;
+}
+.columns .quantity button {
+  min-height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  background: #e2eee6;
+  color: #174e40;
+  touch-action: manipulation;
+}
+.columns .quantity button:active {
+  background: #bfdbcb;
+}
+@media (max-width: 360px) {
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) 76px 41px 48px 23px;
+    font-size: 14px;
+  }
+  .quantity {
+    grid-template-columns: minmax(0, 1fr) 38px;
+  }
+  .columns .quantity input {
+    font-size: 16px;
+  }
+}
+.single {
+  max-width: 760px;
+  margin: auto;
+}
+.app .weekday {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 5px 0;
+}
+.weekday span {
+  display: block;
+  font-weight: 400;
+}
+.sheet {
+  margin: auto;
+  padding: 24px;
+  width: min(94vw, 600px);
+  max-height: 90vh;
+  overflow: auto;
+  color: #183e36;
+  border: 0;
+  border-radius: 16px;
+  background: white;
+}
+.sheet::backdrop {
+  background: #0b241e88;
+}
+.sheet p {
+  border-top: 1px solid #ccc;
+  padding: 10px 0;
+  break-inside: avoid;
+}
+@media print {
+  body:has(.sheet[open]) *:not(:has(.sheet[open])):not(.sheet):not(.sheet *) {
+    display: none !important;
+  }
+  .app .sheet[open] {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .sheet[open]::backdrop {
+    background: white;
+  }
+  .app .sheet[open] button {
+    display: none;
+  }
+}
+.app .quote {
+  position: static;
+}
+.quote .warn {
+  display: block;
+  padding: 6px;
+  margin: 4px 0;
+}
+.app .actions button,
+.app .brief button,
+.app summary {
+  min-height: 44px;
+  font-size: 16px;
+}
+.app .actions {
+  gap: 4px 14px;
+}
+.app .actions button {
+  padding: 4px 2px;
+}
+.app .columns .quantity button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.app .quantity {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.app .quantity b,
+.mobileLabel {
+  display: none;
+}
+.app .columns .suggest button[aria-selected="true"] {
+  background: #164838;
+  color: white;
+}
+.app .suggest {
+  position: static;
+  width: 100%;
+  margin: 4px 0;
+  max-height: 225px;
+  overflow: auto;
+  box-shadow: none;
+}
+.app .columns .suggest button {
+  margin: 1px 0;
+  min-height: 46px;
+}
+.app .line[data-blank="true"] .columns > :not(.lookup),
+.app .line[data-blank="true"] .actions {
+  display: none;
+}
+.app .line[data-blank="true"] .lookup {
+  grid-column: 1/-1;
+}
+.app .line[data-blank="true"] {
+  padding-bottom: 8px;
+}
+.app .todo {
+  border-bottom: 1px solid #d5dfd9;
+  padding: 5px 0 10px;
+  scroll-margin-top: 85px;
+}
+.app .todo .task {
+  border-top: 0;
+  padding: 4px 0;
+}
+.app .todo .task small {
+  margin-bottom: 3px;
+}
+.app details,
+.app section,
+.app input,
+.app button {
+  scroll-margin-top: 82px;
+}
+.app .brief small {
+  margin: 4px 0;
+}
+.app .notice {
+  padding: 8px 12px;
+  line-height: 1.35;
+}
+.app nav {
+  margin: 10px 0;
+}
+.app .detail h3 {
+  margin-top: 8px;
+}
+.app .line {
+  padding: 10px 0;
+}
+.app .columns {
+  grid-template-columns: minmax(0, 1fr) 105px 65px 76px 48px;
+}
+@media (max-width: 680px) {
+  .app .quick .columns[data-head] {
+    display: none;
+  }
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(91px, auto) 44px;
+    gap: 8px 5px;
+  }
+  .app .lookup {
+    grid-column: 1/-1;
+  }
+  .app .columns .lookup input {
+    padding: 8px;
+    font-size: 18px;
+  }
+  .app .ready {
+    display: none;
+  }
+  .app .columns .mobileLabel {
+    display: block;
+  }
+  .app .columns button.arrive,
+  .app .columns button.danger {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 4px;
+  }
+  .app .columns .quantity {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .app .columns .quantity input {
+    width: 44px;
+    padding: 0;
+    height: 46px;
+  }
+  .app .columns .quantity button {
+    width: 44px;
+  }
+  .app .quantity b {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .app .columns {
+    align-items: end;
+  }
+  .app .columns > button:last-child {
+    font-size: 26px;
+    min-height: 46px;
+  }
+  .app .quick .columns .quantity button:last-child {
+    order: 1;
+  }
+  .app .quick .columns .quantity input {
+    order: 2;
+  }
+  .app .quick .columns .quantity button:first-of-type {
+    order: 3;
+  }
+  .app h1 {
+    font-size: 27px;
+  }
+  .app h2 {
+    font-size: 23px;
+  }
+  .app .top {
+    margin: 0;
+  }
+  .app nav button {
+    font-size: 16px;
+    padding: 8px 6px;
+    min-height: 46px;
+  }
+  .app .brief {
+    padding: 10px 14px;
+  }
+  .app .brief h2 {
+    margin: 3px 0;
+  }
+  .app .brief p {
+    margin: 2px 0;
+  }
+}
+@media (max-width: 365px) {
+  .app nav {
+    gap: 4px;
+  }
+  .app nav button {
+    font-size: 15px;
+  }
+  .app .columns .mobileLabel {
+    display: none;
+  }
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) 64px 44px;
+  }
+  .app .top {
+    font-size: 14px;
+  }
+}
+.app .undo {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 640px);
+  padding: 10px 12px;
+  box-shadow: 0 6px 24px #163c3433;
+  z-index: 60;
+  background: #163e34;
+  color: white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  line-height: 1.3;
+  gap: 6px;
+}
+.app .undo button {
+  color: #174e40;
+  min-height: 44px;
+  padding: 4px 8px;
+  margin: 0;
+}
+.app .undo button:last-child {
+  min-width: 44px;
+  font-size: 22px;
+}
+.app:has(.undo) {
+  padding-bottom: 160px;
+}
+.app .undo button:first-child {
+  max-width: 180px;
+}
+.app .days button[data-state="Envíos al cliente"]:not([aria-pressed="true"]) {
+  background: #dbe9ff;
+  color: #113e72;
+}
+.app .extra summary {
+  margin: 0;
+}
+@media (max-width: 400px) {
+  header:has(+ main .app) a[aria-label="Ir al inicio - La Tortugueta"] {
+    font-size: 15px;
+    letter-spacing: 0.18em;
+  }
+}
+.app summary::before {
+  content: "▸ ";
+}
+.app details[open] > summary::before {
+  content: "▾ ";
+}
+.app .line .suggest {
+  scroll-margin-top: 85px;
+}
+.app .sheet {
+  color: #183e36;
+}
+.app .quick .line > .danger {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+}
+@media (max-width: 680px) {
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) 76px 48px;
+    gap: 8px 6px;
+  }
+  .app .quick .columns .mobileLabel {
+    display: block;
+  }
+  .app .quick .columns [data-arrival] {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .app .quick .columns .quantity {
+    gap: 5px;
+  }
+  .app .quick .columns .quantity input,
+  .app .quick .columns .quantity button {
+    width: 48px;
+    font-size: 18px;
+  }
+  .app .quick .columns input,
+  .app .quick .columns button,
+  .app .quick .actions button {
+    min-height: 50px;
+  }
+  .app .quick .actions {
+    gap: 6px 10px;
+    margin: 8px 0;
+  }
+  .app .quick .actions button {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 17px;
+    line-height: 1.25;
+    border: 1px solid #829e92;
+    text-decoration: none;
+  }
+  .app .quick .actions button + button {
+    background: #e2eee6;
+  }
+  .app .quick .extra > button {
+    width: 100%;
+    font-size: 18px;
+    min-height: 52px;
+  }
+  .app .quick .line {
+    scroll-margin-block: 12px 90px;
+  }
+}
+.calendar .legend span:nth-child(3) {
+  color: #113e72;
+}
+@media (max-width: 500px) {
+  .app .calendar {
+    margin: 8px -6px;
+    padding: 6px;
+  }
+  .app .calendar .row button {
+    min-width: 48px;
+    flex-shrink: 0;
+  }
+  .app .calendar h2 {
+    margin: 0;
+    font-size: clamp(19px, 5.8vw, 23px);
+  }
+  .calendar .days {
+    gap: 3px 2px;
+    margin: 6px 0 8px;
+  }
+  .calendar .days button {
+    min-height: 52px;
+    padding: 3px 0;
+    border-color: #b6c8c0;
+  }
+  .calendar .days strong {
+    font-size: 20px;
+  }
+  .calendar .days span {
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .calendar .legend {
+    font-size: 16px;
+    line-height: 1.35;
+    margin: 8px 0;
+    gap: 4px 12px;
+  }
+}
+.app .workshop select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 16px;
+  padding: 12px;
+  border: 1px solid #79988a;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.app .workshop h3 {
+  margin: 18px 0 6px;
+  font-size: 21px;
+}
+.app .workshop article {
+  border-top: 1px solid #cfded7;
+  padding: 15px 0;
+  line-height: 1.45;
+}
+.app .workshop article strong {
+  color: #903913;
+}
+.app .workshop article button,
+.app .todo > button {
+  padding: 9px 11px;
+  font-size: 16px;
+}
+.app .workshop article b {
+  font-size: 20px;
+}
+.app .todo .task {
+  display: block;
+}
+.app .weekday span span {
+  display: block;
+}
+.app .weekday span b {
+  color: #803514;
+}
+.app .row button:has(svg) {
+  min-width: 48px;
+}
+@media screen and (max-width: 680px) {
+  :global(body):has(.app) header,
+  :global(body):has(.app) footer {
+    display: none;
+  }
+  :global(body):has(.app) [data-cookie-banner] {
+    position: relative;
+    inset: auto;
+    margin: 8px 12px 140px;
+  }
+  :global(body):has(.app) > div:has(> main) {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(body):has(.app) [data-cookie-banner] {
+    order: -1;
+    margin: 8px 12px;
+  }
+  .app,
+  .app:has(.undo) {
+    padding: 8px 14px calc(124px + env(safe-area-inset-bottom));
+    line-height: 1.4;
+  }
+  .app:has(.undo) {
+    padding-bottom: 220px;
+  }
+  .app .top span:last-child,
+  .app h1 {
+    display: none;
+  }
+  .app .top {
+    font-size: 16px;
+  }
+  .app .top a {
+    min-height: 44px;
+  }
+  .app .top span:first-child {
+    display: none;
+  }
+  .app .notice[data-demo] {
+    background: transparent;
+    color: #4b625b;
+    font-size: 15px;
+    margin: 2px 0 10px;
+    padding: 0;
+  }
+  .app .brief {
+    background: transparent;
+    padding: 0;
+    margin: 10px 0 18px;
+  }
+  .app .brief h2,
+  .app .workshop h2 {
+    font-size: 28px;
+    margin: 8px 0;
+  }
+  .app .brief small {
+    color: #455952;
+  }
+  .app nav.dock {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr 1fr;
+    gap: 2px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 45;
+    background: #fff;
+    margin: 0;
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px #163c341a;
+    border-top: 1px solid #cedcd5;
+  }
+  .app nav.dock button {
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.15;
+    font-size: clamp(14px, 4vw, 16px);
+    min-height: 62px;
+    padding: 4px 0;
+    border: 0;
+  }
+  .app nav.dock svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+  }
+  .app .undo {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .app nav:not(.dock) {
+    background: #edf3ef;
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+    scroll-margin-top: 6px;
+  }
+  .app nav:not(.dock) button:not(.main) {
+    background: transparent;
+    border-color: transparent;
+  }
+  .app .detail {
+    padding: 0;
+    border: none;
+    background: white;
+    scroll-margin-top: 6px;
+  }
+  .app .detail .row h2 {
+    font-size: 21px;
+  }
+  .app .detail .row {
+    gap: 4px;
+  }
+  .app .detail h3 {
+    margin: 14px 0 6px;
+  }
+  .app .detail .todo {
+    background: #fffaf1;
+    border: 1px solid #e8dfcd;
+    border-radius: 16px;
+    padding: 12px;
+    margin: 0 0 12px;
+  }
+  .app .detail .todo strong {
+    display: block;
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .app .detail .todo strong + br {
+    display: none;
+  }
+  .app .detail .todo small {
+    font-size: 16px;
+    color: #51655c;
+  }
+  .app .todo button {
+    min-height: 48px;
+  }
+  .app .weekday {
+    padding: 10px;
+  }
+  .app .quote {
+    position: static;
+  }
+  .app button,
+  .app input,
+  .app select,
+  .app summary {
+    scroll-margin-bottom: 110px;
+  }
+  .app .workshop article button {
+    font-size: 16px;
+    padding: 9px;
+  }
+}
+.app button.backMonth {
+  display: none;
+}
+@media screen and (max-width: 760px) {
+  .app button.backMonth {
+    display: inline-flex;
+  }
+  .app .extra label {
+    scroll-margin-top: 12px;
+  }
+  .app .quick .extra select {
+    width: 100%;
+    max-width: 100%;
+    font-size: 16px;
+    min-height: 48px;
+  }
+}

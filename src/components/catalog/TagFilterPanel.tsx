@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TouchEvent } from 'react'
 import Link from 'next/link'
+import { Search, SlidersHorizontal, Menu } from 'lucide-react'
+import {storeLocale, storeLink, storeText} from '@/i18n/store'
 import dynamic from 'next/dynamic'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 
 import { CategoryTabsNav, type CategoryNavNode } from '@/components/layout/CategoryTabsNav'
 import type { CategoryDTO, CategoryTreeNode, CategorySidebarNode } from '@/types/categories'
@@ -34,7 +36,7 @@ import { primaryNavLinks } from '@/lib/navigation'
 
 const SORT_KEYS: SortKey[] = ['priority', 'name', 'price', 'views']
 const SORT_OPTION_LABELS: Record<SortKey, string> = {
-  priority: 'Orden manual',
+  priority: 'Ordenar',
   name: 'Nombre',
   price: 'Precio',
   views: 'Popularidad'
@@ -247,7 +249,12 @@ interface TagFilterPanelProps {
 export function TagFilterPanel({ products, headerCategories, filterCategories, showPopularityBadges = false }: TagFilterPanelProps) {
   const priceStats = useMemo(() => computePriceStats(products), [products])
   const pathname = usePathname()
-  const router = useRouter()
+  const locale=storeLocale(pathname)
+  const t=storeText(locale)
+  const showResults=()=>{
+    setFiltersOpen(false)
+    requestAnimationFrame(()=>document.getElementById('catalog-results')?.scrollIntoView({block:'start'}))
+  }
   const [currentQuery, setCurrentQuery] = useState('')
   const searchParams = useMemo(() => new URLSearchParams(currentQuery), [currentQuery])
   const tagSummaries = useMemo(() => summariseTags(products), [products])
@@ -288,9 +295,9 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
     [sanitizedFilterTree]
   )
 
-  const { favorites, favoriteSet, toggleFavorite } = useFavorites()
+  const { favoriteSet, toggleFavorite } = useFavorites()
   const mobileMenuLinks = useMemo(
-    () => primaryNavLinks.filter(link => !link.external && link.href !== '/admin'),
+    () => [...primaryNavLinks.filter(link => !link.external),{label:'Gestión',href:'/admin'}],
     []
   )
 
@@ -351,8 +358,10 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
       const query = window.location.search.startsWith('?')
         ? window.location.search.slice(1)
         : window.location.search
-      setCurrentQuery(query)
-      lastAppliedQueryRef.current = query
+      const canonical = new URLSearchParams(query)
+      canonical.delete('ntl-drawer-state')
+      setCurrentQuery(canonical.toString())
+      lastAppliedQueryRef.current = canonical.toString()
     }
 
     readLocationQuery()
@@ -382,14 +391,15 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
     }
 
     lastAppliedQueryRef.current = queryString
-    router.replace(targetPath, { scroll: false })
+    // Keep search local while typing. The catalogue is already loaded.
+    window.history.replaceState(null, '', targetPath)
     setCurrentQuery(queryString)
     if (typeof window !== 'undefined') {
       setShareUrl(`${window.location.origin}${targetPath}`)
     } else {
       setShareUrl(targetPath)
     }
-  }, [filterState, sortKey, sortDirection, priceStats, pathname, router, currentQuery])
+  }, [filterState, sortKey, sortDirection, priceStats, pathname, currentQuery])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -402,7 +412,7 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
         target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
 
-      setFiltersOpen(true)
+      setFiltersOpen(false)
       setTimeout(focusInput, 220)
     }
 
@@ -429,13 +439,18 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
     window.dispatchEvent(new CustomEvent('catalog:filters-changed', { detail }))
   }, [filterState.tags])
 
+  useEffect(()=>{
+    window.addEventListener('catalog:reset',clearFilters)
+    return ()=>window.removeEventListener('catalog:reset',clearFilters)
+  },[clearFilters])
+
   const closeFilters = () => setFiltersOpen(false)
   const toggleFilters = () => setFiltersOpen(prev => !prev)
   const closeMenu = () => setMenuOpen(false)
   const toggleMenu = () => setMenuOpen(prev => !prev)
   const activeFilterCount = useMemo(() => {
     let count = 0
-    if (filterState.search.trim()) count += 1
+
     count += filterState.tags.length
     count += filterState.colorCodes.length
     count += filterState.colorCounts.length
@@ -468,134 +483,43 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
   }
 
   return (
-    <section id="colecciones" className="bg-white">
-      <div className="sticky top-[64px] z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-sm sm:top-[72px] lg:top-[80px]">
-        <div className="mx-auto flex max-w-6xl 3xl:max-w-8xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-6 sm:px-6 lg:px-8">
-          <div className="order-2 flex-1 overflow-x-auto sm:order-1">
-            <CategoryTabsNav tabs={headerNavTabs} />
+    <section id="colecciones" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-6xl 3xl:max-w-8xl px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <form role="search" className="relative w-full md:flex-1" onSubmit={event=>{event.preventDefault();searchInputRef.current?.blur();showResults()}}>
+            <Search aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" size={20}/>
+            <input ref={searchInputRef} aria-label={t('Buscar modelo')} type="search" enterKeyHint="search" value={filterState.search}
+              placeholder={t('Buscar modelo')+' · Cigrons…'} onChange={event=>handleSearchChange(event.target.value)}
+              className="h-12 w-full rounded-full border border-stone-300 bg-stone-50 pl-12 pr-4 text-base text-neutral-900 focus:outline-neutral-800"/>
+          </form>
+          <div className="flex w-full items-center gap-1 sm:gap-2 md:w-auto">
+            <button type="button" className="inline-flex min-h-11 items-center gap-1 px-0 sm:px-1 text-sm font-medium xl:hidden" onClick={toggleMenu} aria-expanded={menuOpen}><Menu size={17}/>{t('Menú')}</button>
+            <button type="button" onClick={toggleFilters} aria-expanded={filtersOpen}
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-neutral-300 px-2 text-sm sm:px-3 font-medium">
+              <SlidersHorizontal size={16}/>{t('Filtros')}{activeFilterCount>0?' · '+activeFilterCount:''}
+            </button>
+            <select aria-label={t('Ordenar')} value={sortKey} onChange={event=>setSortKey(event.target.value as SortKey)}
+              className="ml-auto h-11 min-w-0 flex-1 truncate bg-white text-sm md:w-auto md:flex-none">
+              {SORT_KEYS.map(option=><option key={option} value={option}>{t(SORT_OPTION_LABELS[option])}</option>)}
+            </select>
+            <button type="button" className="h-11 w-11 shrink-0 rounded-full border border-neutral-300" onClick={toggleSortDirection}
+              aria-label={t(sortDirection==='asc'?'Orden ascendente':'Orden descendente')}>{sortDirection==='asc'?'↑':'↓'}</button>
           </div>
-          <div className="order-1 w-full sm:order-2 sm:w-auto">
-            <div className="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-neutral-900 md:hidden">
-              <button
-                type="button"
-                onClick={toggleMenu}
-                className={`rounded-full border-2 px-4 py-1.5 transition ${menuOpen
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
-                  : 'border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white'
-                  }`}
-              >
-                Menú
-              </button>
-              <button
-                type="button"
-                onClick={toggleFilters}
-                className={`rounded-full border-2 px-4 py-1.5 transition ${filtersOpen
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
-                  : 'border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white'
-                  }`}
-              >
-                {filtersOpen
-                  ? 'Ocultar filtros'
-                  : activeFilterCount > 0
-                    ? `Filtros (${activeFilterCount})`
-                    : 'Filtros'}
-              </button>
-            </div>
-            <div className="mt-3 flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-[0.35em] text-neutral-900 md:hidden">
-              <span className="text-neutral-500">Ordenar</span>
-              <div className="flex items-center gap-2">
-                <select
-                  value={sortKey}
-                  onChange={event => setSortKey(event.target.value as SortKey)}
-                  className="flex-1 rounded-full border border-neutral-200 bg-white px-4 py-2 text-[10px] tracking-[0.25em] text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-0"
-                  style={{ WebkitAppearance: 'none' }}
-                  aria-label="Ordenar catálogo"
-                >
-                  {SORT_KEYS.map(option => (
-                    <option key={option} value={option}>
-                      {SORT_OPTION_LABELS[option]}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={toggleSortDirection}
-                  className="rounded-full border border-neutral-200 bg-white px-3 py-2 text-[12px] text-neutral-900 transition hover:border-neutral-900 hover:text-neutral-900"
-                  aria-label={sortDirection === 'asc' ? 'Orden ascendente' : 'Orden descendente'}
-                >
-                  {sortDirection === 'asc' ? '↑' : '↓'}
-                </button>
-              </div>
-            </div>
-            <div className="mt-3 hidden flex-wrap items-center justify-end gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-neutral-900 md:flex">
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500">Ordenar</span>
-                <div className="flex items-center gap-2">
-                  <select
-                    value={sortKey}
-                    onChange={event => setSortKey(event.target.value as SortKey)}
-                    className="rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-[10px] tracking-[0.25em] text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-0"
-                    style={{ WebkitAppearance: 'none' }}
-                    aria-label="Ordenar catálogo"
-                  >
-                    {SORT_KEYS.map(option => (
-                      <option key={option} value={option}>
-                        {SORT_OPTION_LABELS[option]}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={toggleSortDirection}
-                    className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[12px] text-neutral-900 transition hover:border-neutral-900 hover:text-neutral-900"
-                    aria-label={sortDirection === 'asc' ? 'Orden ascendente' : 'Orden descendente'}
-                  >
-                    {sortDirection === 'asc' ? '↑' : '↓'}
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-neutral-500">Vista</span>
-                {VIEW_COLUMN_OPTIONS.map(option => {
-                  const isActive = gridColumns === option
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => setGridColumns(option)}
-                      className={`rounded-full border px-3 py-1.5 text-[10px] font-semibold transition ${isActive
-                        ? 'border-neutral-900 bg-neutral-900 text-white'
-                        : 'border-neutral-200 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'
-                        }`}
-                      aria-pressed={isActive}
-                    >
-                      {option}x
-                    </button>
-                  )
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={toggleFilters}
-                className={`rounded-full border-2 px-4 py-1.5 text-[10px] font-semibold transition ${filtersOpen
-                  ? 'border-neutral-900 bg-neutral-900 text-white'
-                  : 'border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white'
-                  }`}
-              >
-                {filtersOpen
-                  ? 'Ocultar filtros'
-                  : activeFilterCount > 0
-                    ? `Filtros (${activeFilterCount})`
-                    : 'Filtros'}
-              </button>
-            </div>
+        </div>
+        <div className="mt-3 hidden items-center justify-between md:flex">
+          <CategoryTabsNav tabs={headerNavTabs.map(tab=>({...tab,name:t(tab.name)}))}/>
+          <div className="flex items-center gap-2 text-sm">{t('Vista')}
+            {VIEW_COLUMN_OPTIONS.map(option=><button type="button" key={option} onClick={()=>setGridColumns(option)}
+              className="h-10 w-10 rounded-full border aria-pressed:bg-neutral-900 aria-pressed:text-white" aria-pressed={gridColumns===option}>{option}x</button>)}
           </div>
         </div>
       </div>
-
-      <div className="mx-auto max-w-6xl 3xl:max-w-8xl px-4 py-12 sm:px-6 lg:px-8">
+      <div id="catalog-results" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-12 pt-4 sm:px-6 lg:px-8 3xl:max-w-8xl">
+        {filtersAreActive && <button className="mb-3 min-h-11 text-sm underline underline-offset-4" onClick={clearFilters}>{t('Limpiar filtros')}</button>}
+        {!sortedProducts.length && <p role="status">{t('No encontramos ese modelo. Prueba otro nombre o limpia los filtros.')}</p>}
         <ProductGrid
           products={sortedProducts}
+          locale={locale}
           filterState={filterState}
           filtersAreActive={filtersAreActive}
           gridColumns={gridColumns}
@@ -606,10 +530,10 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
       </div>
 
       {filtersOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-[64px] z-40 flex justify-end bg-black/40 sm:top-[72px] lg:top-[80px]">
+        <div className="fixed inset-x-0 bottom-0 top-[60px] z-40 flex justify-end bg-black/40 sm:top-[72px] lg:top-[80px]">
           <button
             type="button"
-            aria-label="Cerrar filtros"
+            aria-label={t("Cerrar")}
             className="flex-1"
             onClick={closeFilters}
           />
@@ -662,18 +586,23 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
                 onClearFilters={clearFilters}
                 onShareFilters={canShare ? handleShareFilters : undefined}
                 shareStatus={shareStatus}
-                searchInputRef={searchInputRef}
+                locale={locale}
                 managedCategories={managedFilterTree}
                 favoritesEnabled={filterState.onlyFavorites}
                 onClose={closeFilters}
               />
+            </div>
+            <div className="border-t bg-white p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+              <button onClick={showResults} className="w-full rounded-full bg-neutral-900 px-4 py-3 font-semibold text-white">
+                {t('Ver')} {sortedProducts.length} {t(sortedProducts.length===1?'resultado':'resultados')}
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {menuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="fixed inset-0 z-[60] xl:hidden">
           <div
             className="absolute inset-0 bg-black/40"
             onClick={closeMenu}
@@ -681,24 +610,24 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
           <aside
             className="absolute inset-y-0 left-0 flex h-full w-full max-w-[320px] flex-col border-r border-neutral-200 bg-white shadow-2xl"
             role="dialog"
-            aria-label="Menú principal"
+            aria-label={t("Menú")}
           >
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4 text-[11px] uppercase tracking-[0.3em] text-neutral-500">
-              <span>Menú</span>
+              <span>{t("Menú")}</span>
               <button type="button" className="text-neutral-900" onClick={closeMenu}>
-                Cerrar
+                {t("Cerrar")}
               </button>
             </div>
             <nav className="no-scrollbar flex-1 overflow-y-auto px-5 py-6">
               <ul className="space-y-3 text-sm font-semibold text-neutral-800">
                 {mobileMenuLinks.map(link => (
-                  <li key={link.label}>
+                  <li key={t(link.label)}>
                     <Link
-                      href={link.href}
+                      href={storeLink(link.href,locale)}
                       className="block rounded-2xl border border-neutral-200 px-4 py-3 uppercase tracking-[0.25em] text-neutral-600 hover:border-neutral-900 hover:text-neutral-900"
                       onClick={closeMenu}
                     >
-                      {link.label}
+                      {t(link.label)}
                     </Link>
                   </li>
                 ))}

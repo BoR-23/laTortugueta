@@ -135,7 +135,7 @@ export function CategoryTabsNav({ tabs }: CategoryTabsNavProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const tagsParam = searchParams.get('tags') ?? ''
-  const isCatalogRoute = pathname === '/'
+  const isCatalogRoute = ['/', '/ca', '/en'].includes(pathname)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const wrapperRef = useRef<HTMLDivElement | null>(null)
 
@@ -189,7 +189,7 @@ export function CategoryTabsNav({ tabs }: CategoryTabsNavProps) {
     if (tagKey) {
       params.set('tags', tagKey)
     }
-    const target = params.toString() ? `/?${params.toString()}` : '/'
+    const target = params.toString() ? `${pathname}?${params.toString()}` : pathname
     router.replace(target, { scroll: false })
     setOpenMenuId(null)
   }
@@ -217,6 +217,8 @@ export function CategoryTabsNav({ tabs }: CategoryTabsNavProps) {
               navigateToTag(tab.tagKey)
             } else if (hasChildren) {
               handleToggleMenu(tab.id)
+            } else {
+              window.dispatchEvent(new Event('catalog:reset'))
             }
           }
 

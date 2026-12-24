@@ -46,7 +46,7 @@ export const prepareCatalogProducts = (products: Product[]): CatalogProductSumma
       tags: combinedTags,
       category: product.category,
       sizes: product.sizes || [],
-      available: product.available ?? false,
+      available: product.available ?? (product.photos > 0),
       priority: product.priority ?? DEFAULT_PRODUCT_PRIORITY,
       viewCount: product.viewCount,
       imageTags: [] // Empty this as we merged them into tags
