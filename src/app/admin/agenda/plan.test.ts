@@ -14,8 +14,8 @@ describe("Taller", () => {
     const p = plan(
       empty,
       [
-        { ...line, qty: 9 },
-        { ...line, qty: 1, due: "2027-02-12" },
+        { ...line, qty: 9, stitchEffort: 1 },
+        { ...line, qty: 1, due: "2027-02-12", stitchEffort: 1 },
       ],
       "2027-04-12",
       now,
@@ -183,4 +183,33 @@ it("nunca envía un diseño especial antes de la fecha confirmada por el taller"
   )[0];
   expect(p.ship).toBe("2027-02-11");
   expect(p.arrival > p.due).toBe(true);
+});
+import { embroideryCost } from "./plan";
+it("pondera el bordado sin cambiar el tejido y deja corregirlo", () => {
+  expect(embroideryCost(line)).toBe(2);
+  expect(embroideryCost({ model: "Fonteta" })).toBe(1.5);
+  expect(embroideryCost({ ...line, stitchEffort: 1 })).toBe(1);
+  const pairs = plan(empty, [{ ...line, qty: 2 }], "", now);
+  expect(pairs[1].stitch).not.toBe(pairs[0].stitch);
+  const book = {
+    ...empty,
+    orders: [{ pairs, id: "t", client: "T", done: [] }],
+  };
+  expect(load(book, pairs[0].stitch)[1]).toBe(2);
+  const late = forecast(book, "2027-03-08").orders[0].pairs;
+  expect(late.every((p) => cap(p.stitch)[1] >= 2)).toBe(true);
+  expect(late[0].stitch).not.toBe(late[1].stitch);
+});
+it("avisa si diez Santa Bárbara ya no caben antes de abril", () => {
+  const pairs = plan(
+    empty,
+    [
+      { ...line, qty: 9 },
+      { ...line, qty: 1, due: "2027-02-12" },
+    ],
+    "2027-04-12",
+    now,
+  );
+  expect(pairs.some((p) => p.arrival > p.due)).toBe(true);
+  expect(pairs[0].arrival <= pairs[0].due).toBe(true);
 });

@@ -1,6 +1,13 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import { norm, pretty, effort, type Line, type Pair } from "./plan";
+import {
+  norm,
+  pretty,
+  effort,
+  embroideryCost,
+  type Line,
+  type Pair,
+} from "./plan";
 import css from "./agenda.module.css";
 type Model = { name: string; embroidered: boolean };
 const newLine = (): Line => ({
@@ -33,6 +40,15 @@ export function Quick({
   function patch(i: number, v: Partial<Line>) {
     setLines(lines.map((l, j) => (i === j ? { ...l, ...v } : l)));
   }
+  function returnToLine(i: number) {
+    requestAnimationFrame(() => {
+      const row = document.getElementById("order-line-" + i);
+      row
+        ?.querySelector<HTMLButtonElement>("[data-arrival]")
+        ?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    });
+  }
   function more() {
     const existing = lines.findIndex((l) => !l.model.trim());
     if (existing >= 0) {
@@ -51,8 +67,9 @@ export function Quick({
             ...l,
             model: m.name,
             availableFrom: undefined,
-            embroidery: m.embroidered,
+            embroidery: m.embroidered || embroideryCost({ model: m.name }) > 1,
             effort: undefined,
+            stitchEffort: undefined,
           }
         : l,
     );
@@ -101,6 +118,7 @@ export function Quick({
         return (
           <div
             key={i}
+            id={"order-line-" + i}
             className={css.line}
             data-blank={!l.model.trim() && i > 0}
           >
@@ -168,9 +186,10 @@ export function Quick({
                       model,
                       availableFrom: undefined,
                       effort: undefined,
+                      stitchEffort: undefined,
                       embroidery:
                         models.find((m) => norm(m.name) === norm(model))
-                          ?.embroidered || false,
+                          ?.embroidered || embroideryCost({ model }) > 1,
                       checked: false,
                     });
                     focus(i);
@@ -248,12 +267,17 @@ export function Quick({
               </div>
               <span className={css.ready}>{ready ? short(ready) : "—"}</span>
               <button
+                data-arrival
+                aria-expanded={detail === i}
+                aria-describedby={p ? "arrival-" + i : undefined}
                 className={bad ? css.danger : css.arrive}
                 aria-label={"Cambiar fecha " + (i + 1)}
                 onClick={() => show(detail === i ? -1 : i)}
               >
-                <span className={css.mobileLabel}>Llega </span>
-                {p ? short(p.arrival) : "—"}
+                <span id={"arrival-" + i}>
+                  <span className={css.mobileLabel}>Llega </span>
+                  {p ? short(p.arrival) : "—"}
+                </span>
               </button>
               <button
                 aria-label={"Quitar modelo " + (i + 1)}
@@ -281,7 +305,14 @@ export function Quick({
                   : l.size
                     ? "T. " + l.size
                     : "Talla y fecha"}
-                {l.embroidery ? " · Asun" : ""}
+                {l.embroidery
+                  ? " · Asun" +
+                    (embroideryCost(l) > 1
+                      ? " · " +
+                        embroideryCost(l).toLocaleString("es-ES") +
+                        " huecos"
+                      : "")
+                  : ""}
                 {effort(l) !== 1
                   ? " · " + effort(l).toLocaleString("es-ES") + " huecos"
                   : ""}
@@ -301,9 +332,13 @@ export function Quick({
                       ),
                     );
                     show(i + 1);
-                    requestAnimationFrame(() =>
-                      document.getElementById("due" + (i + 1))?.focus(),
-                    );
+                    requestAnimationFrame(() => {
+                      const field = document.getElementById("due" + (i + 1));
+                      field?.focus({ preventScroll: true });
+                      field
+                        ?.closest("label")
+                        ?.scrollIntoView({ block: "start" });
+                    });
                   }}
                 >
                   Separar 1 par
@@ -312,8 +347,17 @@ export function Quick({
             </div>
             {bad && (
               <div className={css.danger}>
-                No llega para el {short(p.due)}.{" "}
-                <button onClick={() => patch(i, { due: p.arrival })}>
+                <strong>
+                  {l.qty} {l.qty === 1 ? "par" : "pares"} de {l.model}
+                </strong>
+                <div>No llega para el {short(p.due)}.</div>
+                <button
+                  onClick={() => {
+                    patch(i, { due: p.arrival });
+                    show(-1);
+                    returnToLine(i);
+                  }}
+                >
                   Usar {pretty(p.arrival)}
                 </button>
               </div>
@@ -356,6 +400,21 @@ export function Quick({
                     />
                     Borda Asun
                   </label>
+                  {l.embroidery && (
+                    <label>
+                      Trabajo de Asun por par (estimado)
+                      <select
+                        value={embroideryCost(l)}
+                        onChange={(e) =>
+                          patch(i, { stitchEffort: +e.target.value })
+                        }
+                      >
+                        <option value={1}>Normal · 1 hueco</option>
+                        <option value={1.5}>Laborioso · 1,5 huecos</option>
+                        <option value={2}>Especial · 2 huecos</option>
+                      </select>
+                    </label>
+                  )}
                   <label>
                     Trabajo de Loli por par
                     <select
@@ -394,7 +453,14 @@ export function Quick({
                     </label>
                   </div>
                 </details>
-                <button onClick={() => show(-1)}>Listo</button>
+                <button
+                  onClick={() => {
+                    show(-1);
+                    returnToLine(i);
+                  }}
+                >
+                  Listo
+                </button>
               </div>
             )}
           </div>

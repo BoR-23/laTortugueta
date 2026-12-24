@@ -59,7 +59,7 @@ export function Calendar({
         >
           <ChevronLeft />
         </button>
-        <h2 aria-live="polite">{label}</h2>
+        <h2 aria-live="polite">{label.replace(" de ", " ")}</h2>
         <button
           aria-label="Mes siguiente"
           onClick={() => select(monthStart(day, 1))}
@@ -120,7 +120,7 @@ export function Calendar({
                   ? "—"
                   : pending.length
                     ? dispatch
-                      ? "✉ " + dispatch
+                      ? "✉" + dispatch
                       : (urgent ? "! " : "") + pending.length
                     : list.length
                       ? "✓"
@@ -131,8 +131,9 @@ export function Calendar({
         })}
       </div>
       <div className={css.legend}>
-        <span>● Tareas pendientes</span>
-        <span>✉ Envíos · ! Revisar</span>
+        <span>N.º pendientes</span>
+        <span>! Revisar</span>
+        <span>✉ Envíos</span>
         <span>✓ Hecho</span>
         <span>— Descanso</span>
       </div>

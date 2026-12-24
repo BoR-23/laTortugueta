@@ -2,6 +2,7 @@ export type Line = {
   model: string;
   availableFrom?: string;
   effort?: number;
+  stitchEffort?: number;
   yarn?: string;
   grams?: number;
   checked?: boolean;
@@ -72,12 +73,24 @@ export const effort = (l: Line) =>
     : /cigrons|garbanzos/.test(norm(l.model))
       ? 1.5
       : 1;
+// Conservative estimates from repeated workshop records. Never infer hours or
+// increase throughput for lower-priced designs. Macu can override each line.
+export function embroideryCost(l: Pick<Line, "model" | "stitchEffort">) {
+  if ([1, 1.5, 2].includes(l.stitchEffort ?? 0)) return l.stitchEffort!;
+  const model = norm(l.model).replace(/[^a-z0-9]/g, "");
+  if (model === "santabarbara") return 2;
+  return /^(fonteta|castelar|barx|elcanyar|canyar|camelia|liles|calderona|lacalderona|datilera|elsmillars|pasdelsbandolers)$/.test(
+    model,
+  )
+    ? 1.5
+    : 1;
+}
 export function load(book: Book, week: string) {
   const used = [0, 0];
   for (const o of book.orders)
     for (const p of o.pairs) {
       if (p.knit === week) used[0] += effort(p);
-      if (p.stitch === week) used[1]++;
+      if (p.stitch === week) used[1] += embroideryCost(p);
     }
   return used;
 }
@@ -147,7 +160,7 @@ function allocate(
       let j = i;
       if (l.embroidery) {
         j++;
-        while (j < weeks.length && slots[j][1] <= 0) j++;
+        while (j < weeks.length && slots[j][1] < embroideryCost(l)) j++;
       }
       if (j >= weeks.length) break;
       if (book.closed.includes(add(weeks[j], 7))) continue;
@@ -185,7 +198,7 @@ function allocate(
     }
     if (!best) throw Error("No quedan huecos en los próximos dos años.");
     slots[ki][0] -= effort(l);
-    if (best.stitch) slots[si][1]--;
+    if (best.stitch) slots[si][1] -= embroideryCost(l);
     pairs.push(best);
   }
   combine(pairs);
@@ -286,7 +299,10 @@ export function forecast(source: Book, now: string) {
           (done("Confirmar salida de Loli") || done("Recibir y revisar")));
       if (finished) {
         const w = p[stage];
-        used.set(w, (used.get(w) || 0) + (index ? 1 : effort(p)));
+        used.set(
+          w,
+          (used.get(w) || 0) + (index ? embroideryCost(p) : effort(p)),
+        );
       } else if (p[stage] < current) carry = true;
     }
     if (!carry && !queue.some((x) => x.p.original)) continue;
@@ -300,7 +316,7 @@ export function forecast(source: Book, now: string) {
           (done("Confirmar salida de Loli") || done("Recibir y revisar")))
       )
         continue;
-      const cost = index ? 1 : effort(p);
+      const cost = index ? embroideryCost(p) : effort(p);
       let w = p[stage] < current ? current : p[stage];
       if (index && p.knit && w <= p.knit) w = add(p.knit, 7);
       while (

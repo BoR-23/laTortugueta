@@ -1,4 +1,5 @@
 "use client";
+import { Workshop } from "./Workshop";
 import { ReviewDate } from "./ReviewDate";
 import { deliveries, groupOrders, reviseSlip } from "./plan";
 import { Quick } from "./Quick";
@@ -14,6 +15,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
+  ClipboardList,
+  Scissors,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -466,43 +469,7 @@ export default function Agenda({
   function renderTask(t: (typeof all)[number]) {
     return (
       <div key={t.id + t.key} className={css.todo}>
-        <label className={css.task}>
-          <input
-            type="checkbox"
-            disabled={busy}
-            checked={t.done}
-            onChange={() =>
-              save({
-                ...raw,
-                orders: raw.orders.map((o) =>
-                  o.id !== t.id
-                    ? o
-                    : {
-                        ...o,
-                        pairs: t.done
-                          ? o.pairs
-                          : o.pairs.map((p, i) => {
-                              const projected = book.orders.find(
-                                (x) => x.id === o.id,
-                              )!.pairs[i];
-                              return projected.original &&
-                                t.keys.includes(i + "-" + t.label) &&
-                                ![
-                                  "Confirmar hilo y talla",
-                                  "Revisar fecha anotada",
-                                  "Revisar pedido",
-                                ].includes(t.label)
-                                ? projected
-                                : p;
-                            }),
-                        done: t.done
-                          ? o.done.filter((k) => !t.keys.includes(k))
-                          : [...new Set([...o.done, ...t.keys])],
-                      },
-                ),
-              })
-            }
-          />
+        <div className={css.task}>
           <span>
             <strong>{t.client}</strong>
             <br />
@@ -526,7 +493,50 @@ export default function Agenda({
               {pretty(t.day)} · {t.label}
             </small>
           </span>
-        </label>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+
+          onClick={() =>
+            save({
+              ...raw,
+              orders: raw.orders.map((o) =>
+                o.id !== t.id
+                  ? o
+                  : {
+                      ...o,
+                      pairs: t.done
+                        ? o.pairs
+                        : o.pairs.map((p, i) => {
+                            const projected = book.orders.find(
+                              (x) => x.id === o.id,
+                            )!.pairs[i];
+                            return projected.original &&
+                              t.keys.includes(i + "-" + t.label) &&
+                              ![
+                                "Confirmar hilo y talla",
+                                "Revisar fecha anotada",
+                                "Revisar pedido",
+                              ].includes(t.label)
+                              ? projected
+                              : p;
+                          }),
+                      done: t.done
+                        ? o.done.filter((k) => !t.keys.includes(k))
+                        : [...new Set([...o.done, ...t.keys])],
+                    },
+              ),
+            })
+          }
+        >
+          {t.done
+            ? "Volver a pendientes"
+            : t.label === "Revisar pedido"
+              ? "Ya lo revisé"
+              : "Marcar como hecho"}
+        </button>
+
         {t.p.stage &&
           !t.done &&
           slipDate(
@@ -546,16 +556,24 @@ export default function Agenda({
       </div>
       <h1>Agenda del taller</h1>
       {demo && (
-        <p className={css.notice}>
-          Prueba en este navegador · Usa nombres ficticios. Los cambios no
-          modifican Ventas.
+        <p className={css.notice} data-demo="">
+          Prueba en este navegador · Usa nombres ficticios.
         </p>
       )}
-      <nav>
-        {["Hoy", "Nuevo pedido", "Pedidos"].map((v) => (
+      <nav className={css.dock} aria-label="Secciones">
+        {["Hoy", "Nuevo pedido", "Taller", "Pedidos"].map((v) => (
           <button
             key={v}
-            className={v === view ? css.main : ""}
+            aria-current={
+              v === view && (v !== "Hoy" || (day === now && period === "Día"))
+                ? "page"
+                : undefined
+            }
+            className={
+              v === view && (v !== "Hoy" || (day === now && period === "Día"))
+                ? css.main
+                : ""
+            }
             onClick={() => {
               if (v === "Hoy") {
                 setDay(now);
@@ -568,8 +586,12 @@ export default function Agenda({
               <CalendarDays />
             ) : v === "Nuevo pedido" ? (
               <Plus />
-            ) : null}
-            {v === "Hoy" ? "Agenda" : v}
+            ) : v === "Taller" ? (
+              <Scissors />
+            ) : (
+              <ClipboardList />
+            )}
+            <span>{v}</span>
           </button>
         ))}
       </nav>
@@ -698,10 +720,13 @@ export default function Agenda({
             </button>
           )}
           <small>
-            Próxima semana ·{" "}
             {space.every((n) => n === 0)
-              ? "Completa"
-              : space[0] + " huecos para tejer y " + space[1] + " para bordar"}
+              ? "Sin huecos la próxima semana"
+              : "Próxima semana · " +
+                space[0] +
+                " huecos para tejer y " +
+                space[1] +
+                " para bordar"}
           </small>
           {riskGroups.length > 0 && (
             <details>
@@ -762,13 +787,19 @@ export default function Agenda({
       )}
       {view === "Hoy" && (
         <>
-          <nav aria-label="Vista de la agenda">
+          <nav id="periodos" aria-label="Vista de la agenda">
             {["Día", "Semana", "Mes"].map((v) => (
               <button
                 key={v}
                 aria-pressed={period === v}
                 className={period === v ? css.main : ""}
-                onClick={() => setPeriod(v)}
+                onClick={() => {
+                  setPeriod(v);
+                  if (window.innerWidth <= 680)
+                    requestAnimationFrame(() =>
+                      document.getElementById("periodos")?.scrollIntoView(),
+                    );
+                }}
               >
                 {v}
               </button>
@@ -805,9 +836,7 @@ export default function Agenda({
                         setDay(d);
                         setPeriod("Día");
                         requestAnimationFrame(() =>
-                          document
-                            .getElementById("detalle-dia")
-                            ?.scrollIntoView(),
+                          document.getElementById("periodos")?.scrollIntoView(),
                         );
                       }}
                     >
@@ -816,15 +845,20 @@ export default function Agenda({
                         {pretty(d)}
                       </strong>
                       <span>
-                        {[...new Set(list.map((t) => t.label))]
-                          .map(
-                            (l) =>
-                              list.filter((t) => t.label === l).length +
-                              " × " +
-                              l,
-                          )
-                          .join(" · ") ||
-                          (closed ? "Descanso" : "Sin tareas pendientes")}
+                        {list.length > 0 ? (
+                          <>
+                            {list.length > 1 && <b>{list.length} tareas</b>}
+                            {[...new Set(list.map((t) => t.label))].map((l) => (
+                              <span key={l}>
+                                {list.filter((t) => t.label === l).length} × {l}
+                              </span>
+                            ))}
+                          </>
+                        ) : closed ? (
+                          "Descanso"
+                        ) : (
+                          "Sin tareas pendientes"
+                        )}
                       </span>
                     </button>
                   );
@@ -842,6 +876,16 @@ export default function Agenda({
             )}
             <div>
               <section className={css.detail} id="detalle-dia">
+                {period === "Mes" && (
+                  <button
+                    className={css.backMonth}
+                    onClick={() =>
+                      document.getElementById("periodos")?.scrollIntoView()
+                    }
+                  >
+                    Volver al mes
+                  </button>
+                )}
                 <div className={css.row}>
                   <button
                     aria-label="Día anterior"
@@ -1169,7 +1213,12 @@ export default function Agenda({
                 requestAnimationFrame(() =>
                   document
                     .querySelector<HTMLInputElement>('input[list="clients"]')
-                    ?.focus(),
+                    ?.focus({ preventScroll: true }),
+                );
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById("confirmar-titulo")
+                    ?.scrollIntoView({ block: "start" }),
                 );
               }}
             >
@@ -1178,7 +1227,7 @@ export default function Agenda({
           )}
           {accepted && pairs.length > 0 && (
             <section>
-              <h2>Confirmar pedido</h2>
+              <h2 id="confirmar-titulo">Confirmar pedido</h2>
               <label>
                 Cliente
                 <input
@@ -1293,6 +1342,33 @@ export default function Agenda({
             Descartar borrador
           </button>
         </>
+      )}
+      {view === "Taller" && (
+        <Workshop
+          book={book}
+          busy={busy}
+          visit={visit}
+          toggle={async (id, keys, sent) => {
+            if (
+              await save({
+                ...raw,
+                orders: raw.orders.map((o) =>
+                  o.id !== id
+                    ? o
+                    : {
+                        ...o,
+                        done: sent
+                          ? o.done.filter((k) => !keys.includes(k))
+                          : [...new Set([...o.done, ...keys])],
+                      },
+                ),
+              })
+            )
+              announce(
+                sent ? "Vuelve a estar pendiente" : "Anotado como pedido",
+              );
+          }}
+        />
       )}
       {view === "Pedidos" && (
         <>
@@ -1617,6 +1693,7 @@ export default function Agenda({
                           qty: 1,
                           embroidery: p.embroidery,
                           effort: p.effort,
+                          stitchEffort: p.stitchEffort,
                           yarn: p.yarn,
                           grams: p.grams,
                           due: p.due === o.pairs[0].due ? "" : p.due,

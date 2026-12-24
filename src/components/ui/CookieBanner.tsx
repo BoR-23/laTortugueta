@@ -28,7 +28,7 @@ export function CookieBanner() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 rounded-3xl border border-neutral-200 bg-white px-6 py-4 text-sm shadow-lg sm:max-w-3xl sm:mx-auto">
+    <div data-cookie-banner="" className="fixed bottom-4 left-4 right-4 z-50 rounded-3xl border border-neutral-200 bg-white px-6 py-4 text-sm shadow-lg sm:max-w-3xl sm:mx-auto">
       <p className="text-neutral-700">
         Usamos cookies necesarias para que la web funcione y opcionales para análisis. Consulta nuestra{' '}
         <Link href="/cookies" className="font-semibold text-neutral-900 underline">

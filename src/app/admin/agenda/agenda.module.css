@@ -893,3 +893,313 @@
 .app .sheet {
   color: #183e36;
 }
+.app .quick .line > .danger {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+}
+@media (max-width: 680px) {
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) 76px 48px;
+    gap: 8px 6px;
+  }
+  .app .quick .columns .mobileLabel {
+    display: block;
+  }
+  .app .quick .columns [data-arrival] {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .app .quick .columns .quantity {
+    gap: 5px;
+  }
+  .app .quick .columns .quantity input,
+  .app .quick .columns .quantity button {
+    width: 48px;
+    font-size: 18px;
+  }
+  .app .quick .columns input,
+  .app .quick .columns button,
+  .app .quick .actions button {
+    min-height: 50px;
+  }
+  .app .quick .actions {
+    gap: 6px 10px;
+    margin: 8px 0;
+  }
+  .app .quick .actions button {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 17px;
+    line-height: 1.25;
+    border: 1px solid #829e92;
+    text-decoration: none;
+  }
+  .app .quick .actions button + button {
+    background: #e2eee6;
+  }
+  .app .quick .extra > button {
+    width: 100%;
+    font-size: 18px;
+    min-height: 52px;
+  }
+  .app .quick .line {
+    scroll-margin-block: 12px 90px;
+  }
+}
+.calendar .legend span:nth-child(3) {
+  color: #113e72;
+}
+@media (max-width: 500px) {
+  .app .calendar {
+    margin: 8px -6px;
+    padding: 6px;
+  }
+  .app .calendar .row button {
+    min-width: 48px;
+    flex-shrink: 0;
+  }
+  .app .calendar h2 {
+    margin: 0;
+    font-size: clamp(19px, 5.8vw, 23px);
+  }
+  .calendar .days {
+    gap: 3px 2px;
+    margin: 6px 0 8px;
+  }
+  .calendar .days button {
+    min-height: 52px;
+    padding: 3px 0;
+    border-color: #b6c8c0;
+  }
+  .calendar .days strong {
+    font-size: 20px;
+  }
+  .calendar .days span {
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .calendar .legend {
+    font-size: 16px;
+    line-height: 1.35;
+    margin: 8px 0;
+    gap: 4px 12px;
+  }
+}
+.app .workshop select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 16px;
+  padding: 12px;
+  border: 1px solid #79988a;
+  border-radius: 12px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.app .workshop h3 {
+  margin: 18px 0 6px;
+  font-size: 21px;
+}
+.app .workshop article {
+  border-top: 1px solid #cfded7;
+  padding: 15px 0;
+  line-height: 1.45;
+}
+.app .workshop article strong {
+  color: #903913;
+}
+.app .workshop article button,
+.app .todo > button {
+  padding: 9px 11px;
+  font-size: 16px;
+}
+.app .workshop article b {
+  font-size: 20px;
+}
+.app .todo .task {
+  display: block;
+}
+.app .weekday span span {
+  display: block;
+}
+.app .weekday span b {
+  color: #803514;
+}
+.app .row button:has(svg) {
+  min-width: 48px;
+}
+@media screen and (max-width: 680px) {
+  :global(body):has(.app) header,
+  :global(body):has(.app) footer {
+    display: none;
+  }
+  :global(body):has(.app) [data-cookie-banner] {
+    position: relative;
+    inset: auto;
+    margin: 8px 12px 140px;
+  }
+  :global(body):has(.app) > div:has(> main) {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(body):has(.app) [data-cookie-banner] {
+    order: -1;
+    margin: 8px 12px;
+  }
+  .app,
+  .app:has(.undo) {
+    padding: 8px 14px calc(124px + env(safe-area-inset-bottom));
+    line-height: 1.4;
+  }
+  .app:has(.undo) {
+    padding-bottom: 220px;
+  }
+  .app .top span:last-child,
+  .app h1 {
+    display: none;
+  }
+  .app .top {
+    font-size: 16px;
+  }
+  .app .top a {
+    min-height: 44px;
+  }
+  .app .top span:first-child {
+    display: none;
+  }
+  .app .notice[data-demo] {
+    background: transparent;
+    color: #4b625b;
+    font-size: 15px;
+    margin: 2px 0 10px;
+    padding: 0;
+  }
+  .app .brief {
+    background: transparent;
+    padding: 0;
+    margin: 10px 0 18px;
+  }
+  .app .brief h2,
+  .app .workshop h2 {
+    font-size: 28px;
+    margin: 8px 0;
+  }
+  .app .brief small {
+    color: #455952;
+  }
+  .app nav.dock {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr 1fr;
+    gap: 2px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 45;
+    background: #fff;
+    margin: 0;
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 18px #163c341a;
+    border-top: 1px solid #cedcd5;
+  }
+  .app nav.dock button {
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.15;
+    font-size: clamp(14px, 4vw, 16px);
+    min-height: 62px;
+    padding: 4px 0;
+    border: 0;
+  }
+  .app nav.dock svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+  }
+  .app .undo {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .app nav:not(.dock) {
+    background: #edf3ef;
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+    scroll-margin-top: 6px;
+  }
+  .app nav:not(.dock) button:not(.main) {
+    background: transparent;
+    border-color: transparent;
+  }
+  .app .detail {
+    padding: 0;
+    border: none;
+    background: white;
+    scroll-margin-top: 6px;
+  }
+  .app .detail .row h2 {
+    font-size: 21px;
+  }
+  .app .detail .row {
+    gap: 4px;
+  }
+  .app .detail h3 {
+    margin: 14px 0 6px;
+  }
+  .app .detail .todo {
+    background: #fffaf1;
+    border: 1px solid #e8dfcd;
+    border-radius: 16px;
+    padding: 12px;
+    margin: 0 0 12px;
+  }
+  .app .detail .todo strong {
+    display: block;
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+  .app .detail .todo strong + br {
+    display: none;
+  }
+  .app .detail .todo small {
+    font-size: 16px;
+    color: #51655c;
+  }
+  .app .todo button {
+    min-height: 48px;
+  }
+  .app .weekday {
+    padding: 10px;
+  }
+  .app .quote {
+    position: static;
+  }
+  .app button,
+  .app input,
+  .app select,
+  .app summary {
+    scroll-margin-bottom: 110px;
+  }
+  .app .workshop article button {
+    font-size: 16px;
+    padding: 9px;
+  }
+}
+.app button.backMonth {
+  display: none;
+}
+@media screen and (max-width: 760px) {
+  .app button.backMonth {
+    display: inline-flex;
+  }
+  .app .extra label {
+    scroll-margin-top: 12px;
+  }
+  .app .quick .extra select {
+    width: 100%;
+    max-width: 100%;
+    font-size: 16px;
+    min-height: 48px;
+  }
+}
