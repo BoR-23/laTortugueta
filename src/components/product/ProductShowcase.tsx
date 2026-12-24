@@ -86,9 +86,11 @@ const extractProductStory = (product: Product): ProductStory | null => {
   }
 }
 
+const noRecommendations: SuggestedProduct[] = []
+
 export function ProductShowcase({
   product,
-  recommendations = [],
+  recommendations = noRecommendations,
   isAdmin = false,
   showLocalSuggestions = true
 }: ProductShowcaseProps) {
@@ -115,6 +117,7 @@ export function ProductShowcase({
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const sizeOptions = product.sizes && product.sizes.length > 0 ? product.sizes : DEFAULT_SIZES
   const [selectedSize, setSelectedSize] = useState('')
+  const largeSize = Number.parseInt(selectedSize, 10) >= 44
   const story = useMemo(() => extractProductStory(product), [product])
   const [localSuggestions, setLocalSuggestions] = useState<SuggestedProduct[]>([])
   const [displayPrice, setDisplayPrice] = useState(product.price.toFixed(2))
@@ -154,21 +157,6 @@ export function ProductShowcase({
   useEffect(() => {
     setReviewMap(initialReviewMap)
   }, [initialReviewMap])
-
-  // Preload all gallery images for instant navigation
-  useEffect(() => {
-    if (gallery.length <= 1) return
-
-    // Preload all images in the background
-    gallery.forEach((imagePath, index) => {
-      if (index === activeIndex) return // Skip active image (already loaded)
-
-      const img = new window.Image()
-      const fullUrl = getProductImageVariant(imagePath, 'full') || imagePath
-      img.src = fullUrl
-    })
-  }, [gallery, activeIndex])
-
 
   const adminModeEnabled = (isAdmin || session?.user?.role === 'admin') && !adminPreviewMode
 
@@ -483,7 +471,7 @@ export function ProductShowcase({
                     variant="full"
                     alt={`${product.name} · ${product.category ?? 'calcetines artesanales'} · vista ${activeIndex + 1}`}
                     fill
-                    priority
+                    loading="eager"
                     fetchPriority={activeIndex === 0 ? 'high' : 'auto'}
                     className="object-contain"
                     sizes="(min-width: 1280px) 55vw, (min-width: 1024px) 60vw, 100vw"
@@ -534,7 +522,7 @@ export function ProductShowcase({
                   <div className="pointer-events-none absolute inset-y-0 left-0 right-0 flex items-center justify-between px-2">
                     <button
                       type="button"
-                      className="pointer-events-auto rounded-full bg-white/80 px-2 py-1 text-xs uppercase tracking-[0.2em] text-neutral-600 shadow hover:bg-white"
+                      className="pointer-events-auto h-11 w-11 rounded-full bg-white/90 text-lg uppercase tracking-[0.2em] text-neutral-600 shadow hover:bg-white"
                       onClick={handleGoToPrev}
                       aria-label="Ver imagen anterior"
                     >
@@ -542,7 +530,7 @@ export function ProductShowcase({
                     </button>
                     <button
                       type="button"
-                      className="pointer-events-auto rounded-full bg-white/80 px-2 py-1 text-xs uppercase tracking-[0.2em] text-neutral-600 shadow hover:bg-white"
+                      className="pointer-events-auto h-11 w-11 rounded-full bg-white/90 text-lg uppercase tracking-[0.2em] text-neutral-600 shadow hover:bg-white"
                       onClick={handleGoToNext}
                       aria-label="Ver imagen siguiente"
                     >
@@ -633,8 +621,8 @@ export function ProductShowcase({
                           sizes="80px"
                           placeholder={thumbPlaceholder ? 'blur' : 'empty'}
                           blurDataURL={thumbPlaceholder}
-                          loading="eager"
-                          fetchPriority={index < 3 ? 'high' : 'auto'}
+                          loading="lazy"
+                          fetchPriority="low"
                         />
                         {adminModeEnabled && (
                           <div className="pointer-events-none absolute inset-0 flex items-start justify-end p-1">
@@ -711,7 +699,7 @@ export function ProductShowcase({
                 )}
                 <div className="flex items-start gap-3">
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <p className="text-3xl font-semibold text-neutral-900">{Number(displayPrice).toFixed(2)} €</p>
+                    <p className="text-3xl font-semibold text-neutral-900">{largeSize && <span className="text-base">Precio base </span>}{Number(displayPrice).toFixed(2)} €</p>
                     <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">+ gastos de envío</p>
                   </div>
                 </div>
@@ -737,10 +725,10 @@ export function ProductShowcase({
                   </label>
                   <select
                     id="size"
-                    aria-describedby="size-guide"
+                    aria-describedby="size-guide size-extra"
                     value={selectedSize}
                     onChange={event => setSelectedSize(event.target.value)}
-                    className="w-full rounded-full border border-neutral-300 px-4 py-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-0"
+                    className="w-full rounded-full border border-neutral-300 px-4 py-3 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-0"
                   >
                     <option value="">Elige una talla</option>
                     {sizeOptions.map(size => (
@@ -752,6 +740,9 @@ export function ProductShowcase({
                   <p id="size-guide" className="text-sm text-neutral-600">
                     Hacemos calcetines a medida, desde talla de bebé hasta la 48.
                   </p>
+                  <div id="size-extra" role="status">
+                    {largeSize && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">La talla {selectedSize} lleva suplemento. Te confirmamos el precio total por WhatsApp antes de hacer el pedido.</p>}
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -818,11 +809,14 @@ export function ProductShowcase({
                   initialColors={selectedColors}
                 />
                 <div className="flex flex-col gap-3">
+                  <p className="text-sm leading-relaxed text-neutral-700">
+                    <strong>¿Para cuándo los necesitas?</strong> Solemos tardar entre 15 y 40 días según el modelo y la época. No hacemos pedidos urgentes. Macu te confirmará la fecha por WhatsApp.
+                  </p>
                   <a
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-primary text-center"
+                    className="inline-flex items-center justify-center rounded-full font-semibold min-h-12 bg-[#174e40] px-3 text-center text-sm normal-case tracking-normal text-white hover:bg-[#103d32]"
                     onClick={() => trackEvent('whatsapp_cta', { productId: product.id })}
                   >
                     Reservar vía WhatsApp

@@ -4,6 +4,8 @@ import React, { useCallback } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 import Autoplay from 'embla-carousel-autoplay'
 import Image from 'next/image'
+import {usePathname} from 'next/navigation'
+import {storeLocale,storeText,storeLink} from '@/i18n/store'
 import Link from 'next/link'
 
 export interface HeroSlide {
@@ -27,6 +29,8 @@ interface HeroCarouselProps {
 }
 
 export const HeroCarousel = ({ slides, mainH1 }: HeroCarouselProps) => {
+  const locale=storeLocale(usePathname())
+  const t=storeText(locale)
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
     Autoplay({ delay: 5000, stopOnInteraction: false })
   ])
@@ -49,11 +53,11 @@ export const HeroCarousel = ({ slides, mainH1 }: HeroCarouselProps) => {
         <div className="flex">
           {slides.map((slide, index) => (
             <div className="relative flex-[0_0_100%] min-w-0" key={slide.id}>
-              <div className="relative h-[500px] w-full sm:h-[600px] lg:h-[700px]">
+              <div className="relative h-[clamp(340px,48svh,460px)] w-full sm:h-[600px] lg:h-[700px]">
                 {/* Desktop - full image */}
                 <Image
                   src={slide.image_url}
-                  alt={slide.title || 'Calcetines tradicionales y artesanales La Tortugueta'}
+                  alt={t(slide.title) || 'Calcetines tradicionales y artesanales La Tortugueta'}
                   fill
                   className="object-cover"
                   style={{
@@ -69,8 +73,8 @@ export const HeroCarousel = ({ slides, mainH1 }: HeroCarouselProps) => {
                   quality={75}
                 />
 
-                {(slide.title || slide.subtitle) && <div className="absolute inset-0 bg-black/30" />}
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white p-4">
+                {(slide.title || slide.subtitle) && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/40 to-black/20" />}
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-5 pb-12 sm:px-24 sm:pb-0">
                   {/* Hidden Perfect SEO H1 */}
                   {index === 0 && mainH1 && (
                     <h1 className="sr-only">{mainH1}</h1>
@@ -78,27 +82,27 @@ export const HeroCarousel = ({ slides, mainH1 }: HeroCarouselProps) => {
 
                   {slide.title && (
                     !mainH1 && index === 0 ? (
-                      <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl drop-shadow-lg">
-                        {slide.title}
+                      <h1 className="mb-3 text-[clamp(30px,8vw,40px)] leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl drop-shadow-lg">
+                        {t(slide.title)}
                       </h1>
                     ) : (
-                      <h2 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl drop-shadow-lg">
-                        {slide.title}
+                      <h2 className="mb-3 text-[clamp(30px,8vw,40px)] leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl drop-shadow-lg">
+                        {t(slide.title)}
                       </h2>
                     )
                   )}
                   {slide.subtitle && (
-                    <p className="mb-8 text-lg font-medium sm:text-xl lg:text-2xl drop-shadow-md max-w-2xl">
-                      {slide.subtitle}
+                    <p className="mb-5 text-base font-medium sm:text-xl lg:text-2xl drop-shadow-md max-w-2xl">
+                      {t(slide.subtitle)}
                     </p>
                   )}
                   {slide.cta_text && slide.cta_link && (
                     <Link
-                      href={slide.cta_link}
-                      title={slide.cta_text}
+                      href={storeLink(slide.cta_link,locale)}
+                      title={t(slide.cta_text)}
                       className="rounded-full bg-white px-8 py-3 text-sm font-bold uppercase tracking-widest text-black transition-transform hover:scale-105 hover:bg-neutral-100"
                     >
-                      {slide.cta_text}
+                      {t(slide.cta_text)}
                     </Link>
                   )}
                 </div>
@@ -112,18 +116,18 @@ export const HeroCarousel = ({ slides, mainH1 }: HeroCarouselProps) => {
       {slides.length > 1 && (
         <>
           <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2 text-white backdrop-blur-sm transition hover:bg-white/40 sm:left-8"
+            className="absolute left-4 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 rounded-full bg-black/30 p-2.5 text-white backdrop-blur-sm transition hover:bg-white/40 sm:left-8"
             onClick={scrollPrev}
-            aria-label="Anterior"
+            aria-label={t('Anterior')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-6 w-6">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
           </button>
           <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2 text-white backdrop-blur-sm transition hover:bg-white/40 sm:right-8"
+            className="absolute right-4 bottom-3 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 rounded-full bg-black/30 p-2.5 text-white backdrop-blur-sm transition hover:bg-white/40 sm:right-8"
             onClick={scrollNext}
-            aria-label="Siguiente"
+            aria-label={t('Siguiente')}
           >
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-6 w-6">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />

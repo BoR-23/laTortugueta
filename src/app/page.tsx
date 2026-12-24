@@ -111,7 +111,7 @@ export default async function Home() {
         slides={slides}
         mainH1={dictionary.home.hero.mainH1}
       />
-      <div id="catalogo">
+      <div id="catalogo" className="scroll-mt-20">
         <TagFilterPanelClient
           products={visibleProducts}
           headerCategories={mapCategoriesToDTO(headerCategories)}
