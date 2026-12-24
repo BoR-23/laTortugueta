@@ -1,5 +1,6 @@
 export type Line = {
   model: string;
+  availableFrom?: string;
   effort?: number;
   yarn?: string;
   grams?: number;
@@ -28,7 +29,15 @@ export type Order = {
   pairs: Pair[];
   done: string[];
 };
+export type Inquiry = {
+  id: string;
+  client: string;
+  lines: Line[];
+  due: string;
+  created: string;
+};
 export type Book = {
+  inquiries?: Inquiry[];
   lastNumber?: number;
   stock?: Record<string, number>;
   orders: Order[];
@@ -144,6 +153,7 @@ function allocate(
       if (book.closed.includes(add(weeks[j], 7))) continue;
       const ship = add(weeks[j], 3),
         arrival = add(ship, 5);
+      if (l.availableFrom && ship < l.availableFrom) continue;
       const target = targets.get(l.due) || l.due;
       const late = target && arrival > target;
       // Prefer a quiet week in the final month before the deadline.
@@ -318,6 +328,8 @@ export function forecast(source: Book, now: string) {
       while (book.closed.includes(w) || book.closed.includes(add(w, 7)))
         w = add(w, 7);
       p.ready = add(w, 3);
+      if (p.availableFrom && p.ready < p.availableFrom)
+        p.ready = p.availableFrom;
     }
     combine(pending);
   }
@@ -360,7 +372,7 @@ export function tasks(o: Order) {
           ? o.pairs.filter((x) => x.ship === p.ship)
           : [],
         day,
-        label,
+        label: label === "Aclarar fecha" ? "Revisar pedido" : label,
         p,
         id: o.id,
         key: i + "-" + label,
@@ -392,4 +404,62 @@ export function nextNumber(book: Book) {
       ),
     )
   );
+}
+
+// Group old work slips visually, while keeping each stage's ID and completion state.
+export function groupOrders(orders: Order[]) {
+  const groups = new Map<string, Order[]>();
+  for (const o of orders) {
+    const k =
+      o.pairs[0]?.stage && /^Pedido \d+$/.test(o.client)
+        ? "ref:" + o.client
+        : "id:" + o.id;
+    const list = groups.get(k) || [];
+    list.push(o);
+    groups.set(k, list);
+  }
+  return [...groups.values()];
+}
+export function deliveries(pairs: Pair[]) {
+  return [...new Set(pairs.map((p) => p.arrival))].sort().map((day) => {
+    const items = pairs.filter((p) => p.arrival === day);
+    return {
+      day,
+      items,
+      late: items.filter((p) => p.due && day > p.due),
+      text:
+        items.length +
+        (items.length === 1 ? " par" : " pares") +
+        " el " +
+        date(day).toLocaleDateString("es-ES", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        }),
+    };
+  });
+}
+export function reviseSlip(book: Book, id: string, day: string, note: string) {
+  return {
+    ...book,
+    orders: book.orders.map((o) =>
+      o.id !== id || !o.pairs[0].stage
+        ? o
+        : {
+            ...o,
+            done: o.done.filter(
+              (k) =>
+                !k.endsWith("-Aclarar fecha") &&
+                !k.endsWith("-Revisar fecha anotada"),
+            ),
+            pairs: o.pairs.map((p) => ({
+              ...p,
+              review: undefined,
+              due: day,
+              note: note.trim() || p.note,
+            })),
+          },
+    ),
+  };
 }

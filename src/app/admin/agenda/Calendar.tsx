@@ -76,23 +76,28 @@ export function Calendar({
           const list = byDay.get(d) || [],
             pending = list.filter((t) => !t.done);
           const rest = closed.includes(monday(d));
+          const dispatch = pending.filter(
+            (t) => t.label === "Enviar al cliente",
+          ).length;
           const urgent =
             pending.some(
               (t) =>
-                t.label === "Aclarar fecha" ||
+                t.label === "Revisar pedido" ||
                 t.label === "Enviar al cliente" ||
                 t.label === "Revisar fecha anotada",
             ) ||
             (d < now && pending.length > 0);
           const state = rest
             ? "Descanso"
-            : urgent
-              ? "Revisar"
-              : pending.length
-                ? "Pendiente"
-                : list.length
-                  ? "Hecho"
-                  : "Libre";
+            : dispatch
+              ? "Envíos al cliente"
+              : urgent
+                ? "Revisar"
+                : pending.length
+                  ? "Pendiente"
+                  : list.length
+                    ? "Hecho"
+                    : "Libre";
           return (
             <button
               key={d}
@@ -114,7 +119,9 @@ export function Calendar({
                 {rest
                   ? "—"
                   : pending.length
-                    ? (urgent ? "! " : "") + pending.length
+                    ? dispatch
+                      ? "✉ " + dispatch
+                      : (urgent ? "! " : "") + pending.length
                     : list.length
                       ? "✓"
                       : " "}
@@ -125,7 +132,7 @@ export function Calendar({
       </div>
       <div className={css.legend}>
         <span>● Tareas pendientes</span>
-        <span>! Envío o revisión</span>
+        <span>✉ Envíos · ! Revisar</span>
         <span>✓ Hecho</span>
         <span>— Descanso</span>
       </div>

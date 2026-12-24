@@ -130,3 +130,57 @@ it("no confunde el teléfono del cliente con un pedido ni reutiliza el último n
   ).toBe(2243);
   expect(nextNumber({ ...empty, lastNumber: 2245 })).toBe(2246);
 });
+import { deliveries, groupOrders, reviseSlip } from "./plan";
+it("separa la alternativa urgente de la fecha del resto", () => {
+  const pairs = plan(
+    empty,
+    [
+      { ...line, qty: 6, embroidery: false },
+      { ...line, qty: 1, embroidery: false, due: "2026-12-25" },
+    ],
+    "2027-04-12",
+    now,
+  );
+  const groups = deliveries(pairs);
+  expect(groups.map((g) => [g.items.length, g.late.length])).toEqual([
+    [1, 1],
+    [6, 0],
+  ]);
+  expect(groups[0].day < groups[1].day).toBe(true);
+});
+it("agrupa apuntes por referencia sin mezclar etapas ni clientes homónimos", () => {
+  const [p] = plan(empty, [{ ...line, qty: 1 }], "", now);
+  const slip = {
+    id: "a",
+    client: "Pedido 2220",
+    pairs: [{ ...p, stage: "Loli" as const, review: now }],
+    done: ["0-Confirmar salida de Loli"],
+  };
+  const second = { ...slip, id: "b" };
+  const single = { ...slip, pairs: [p], id: "c" };
+  expect(groupOrders([slip, second, single]).map((x) => x.length)).toEqual([
+    2, 1,
+  ]);
+  const b = reviseSlip(
+    { ...empty, orders: [slip, second] },
+    "a",
+    "2027-01-21",
+    "Nueva fecha",
+  );
+  expect(b.orders[0].pairs[0].due).toBe("2027-01-21");
+  expect(b.orders[0].done).toEqual(slip.done);
+  expect(b.orders[1]).toBe(second);
+  expect(tasks(b.orders[0]).some((t) => t.label === "Revisar pedido")).toBe(
+    false,
+  );
+});
+it("nunca envía un diseño especial antes de la fecha confirmada por el taller", () => {
+  const p = plan(
+    empty,
+    [{ ...line, qty: 1, availableFrom: "2027-02-05", embroidery: false }],
+    "2027-01-20",
+    now,
+  )[0];
+  expect(p.ship).toBe("2027-02-11");
+  expect(p.arrival > p.due).toBe(true);
+});

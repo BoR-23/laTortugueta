@@ -1,4 +1,6 @@
 "use client";
+import { ReviewDate } from "./ReviewDate";
+import { deliveries, groupOrders, reviseSlip } from "./plan";
 import { Quick } from "./Quick";
 import {
   forecast,
@@ -80,6 +82,97 @@ export default function Agenda({
     [amount, setAmount] = useState("");
   const [history, setHistory] = useState<Book | null>(null);
 
+  const [restored, ready] = useState(false),
+    [draftWarning, warnDraft] = useState(false);
+  const [receipt, showReceipt] = useState<Order | null>(null);
+  const [requestId, request] = useState("");
+  const [notice, announce] = useState("");
+  const [moreRisk, expand] = useState(3);
+  const draftKey = storage + (demo ? "-draft" : "-session-draft");
+  const dirty = !!(
+    edit ||
+    client ||
+    due ||
+    ref ||
+    lines.some(
+      (l) =>
+        l.model.trim() ||
+        l.qty !== 1 ||
+        l.note ||
+        l.size ||
+        l.due ||
+        l.yarn ||
+        l.grams,
+    )
+  );
+  useEffect(() => {
+    try {
+      const d = JSON.parse(
+        (demo ? localStorage : sessionStorage).getItem(draftKey) || "null",
+      );
+      if (
+        d &&
+        Array.isArray(d.lines) &&
+        d.lines.length &&
+        d.lines.every(
+          (l: Line) =>
+            typeof l.model === "string" &&
+            Number.isInteger(l.qty) &&
+            l.qty >= 0 &&
+            l.qty <= 120,
+        )
+      ) {
+        request(d.requestId || "");
+        setClient(d.client);
+        setDue(d.due);
+        setRef(d.ref);
+        setEdit(d.edit);
+        setLines(d.lines);
+        accept(d.accepted);
+        setView("Nuevo pedido");
+        message(
+          "Hemos recuperado tu borrador. Revisa las fechas antes de confirmar.",
+        );
+      }
+    } catch {
+      warnDraft(true);
+    }
+    ready(true);
+  }, [demo, draftKey]);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      const store = demo ? localStorage : sessionStorage;
+      if (dirty)
+        store.setItem(
+          draftKey,
+          JSON.stringify({
+            client,
+            due,
+            ref,
+            lines,
+            edit,
+            accepted,
+            requestId,
+          }),
+        );
+      else store.removeItem(draftKey);
+    } catch {
+      warnDraft(true);
+    }
+  }, [
+    restored,
+    requestId,
+    demo,
+    draftKey,
+    client,
+    due,
+    ref,
+    lines,
+    edit,
+    accepted,
+    dirty,
+  ]);
   useEffect(() => {
     if (demo) {
       try {
@@ -91,6 +184,11 @@ export default function Agenda({
     const timer = setInterval(() => setNow(today()), 30000);
     return () => clearInterval(timer);
   }, [demo]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => announce(""), 9000);
+    return () => clearTimeout(timer);
+  }, [notice, rev]);
   async function save(next: Book) {
     if (busy) return false;
     setBusy(true);
@@ -102,6 +200,7 @@ export default function Agenda({
         localStorage.setItem(storage, JSON.stringify(next));
       } else if (!(await saveBook(next, rev))) throw Error();
       setHistory(raw);
+      announce("Cambio guardado");
       setBook(next);
       setRev(rev + 1);
       message("");
@@ -109,6 +208,11 @@ export default function Agenda({
     } catch {
       message(
         "No se ha guardado. Comprueba la conexión y recarga por si alguien ha hecho cambios.",
+      );
+      requestAnimationFrame(() =>
+        document
+          .getElementById("agenda-aviso")
+          ?.scrollIntoView({ block: "center" }),
       );
       return false;
     } finally {
@@ -125,7 +229,19 @@ export default function Agenda({
     late = all.filter((t) => t.day < now && !t.done);
   const base = { ...book, orders: book.orders.filter((o) => o.id !== edit) };
   const activeLines = lines.map((l) => (l.model.trim() ? l : { ...l, qty: 0 }));
+  const sameWorkshopDate = (x: Line, l: Line) =>
+    norm(x.model) === norm(l.model) &&
+    x.availableFrom === l.availableFrom &&
+    x.due === l.due &&
+    x.embroidery === l.embroidery;
+  const incomplete = lines.some(
+    (l) =>
+      l.model.trim() &&
+      !l.availableFrom &&
+      !models.some((m) => norm(m.name) === norm(l.model)),
+  );
   const valid =
+    !incomplete &&
     activeLines.some((l) => l.qty > 0) &&
     lines.every((l) => !l.model.trim() || l.qty >= 1) &&
     activeLines.reduce((n, l) => n + l.qty, 0) <= 120;
@@ -150,14 +266,69 @@ export default function Agenda({
     book.closed.includes(next) ? 0 : Math.max(0, limit - load(book, next)[i]),
   );
   const pending = all.filter((t) => !t.done && t.day === now);
-  const count = (label: string) =>
-    pending.filter((t) => t.label === label).length;
-  const risky = book.orders.filter((o) =>
-    o.pairs.some(
-      (p) => p.original && p.due && (p.arrival || p.stitch || p.knit) > p.due,
+  const riskGroups = groupOrders(
+    book.orders.filter((o) =>
+      o.pairs.some(
+        (p, i) =>
+          p.original &&
+          !o.done.some(
+            (k) =>
+              k.startsWith(i + "-") &&
+              [
+                "Confirmar salida de Loli",
+                "Recibir y revisar",
+                "Revisar recogida de Asun",
+                "Recoger de Asun",
+                "Enviar al cliente",
+                "Comprobar llegada",
+              ].some(
+                (l) =>
+                  k === i + "-" + l &&
+                  ((l !== "Confirmar salida de Loli" &&
+                    l !== "Recibir y revisar") ||
+                    !p.stitch),
+              ),
+          ),
+      ),
     ),
   );
-  const moved = book.orders.flatMap((o) => o.pairs).filter((p) => p.original);
+  const nearest = (g: Order[]) =>
+    g.flatMap((o) => o.pairs.map((p) => p.due || "9999")).sort()[0];
+  riskGroups.sort((a, b) => nearest(a).localeCompare(nearest(b)));
+  const grouped = groupOrders(book.orders).filter((g) =>
+    g.some((o) =>
+      norm([orderTitle(o), ...o.pairs.map((p) => p.model)].join(" ")).includes(
+        norm(search),
+      ),
+    ),
+  );
+  const todayGroups = [...new Set(pending.map((t) => t.label))].map(
+    (label) => ({ label, n: pending.filter((t) => t.label === label).length }),
+  );
+  const slipDate = (o: Order, p: Pair) => (
+    <ReviewDate
+      busy={busy}
+      pair={p}
+      apply={async (d, n) => {
+        const ok = await save(reviseSlip(raw, o.id, d, n));
+        if (ok)
+          announce(orderTitle(o) + " · Fecha guardada para el " + pretty(d));
+        return ok;
+      }}
+    />
+  );
+  function missingSize(o: Order) {
+    return o.pairs.some(
+      (p, i) =>
+        !p.stage &&
+        !p.size.trim() &&
+        !o.done.includes(i + "-Enviar al cliente"),
+    );
+  }
+  function visit(o: Order) {
+    setSearch(o.reference || o.client);
+    go("Pedidos");
+  }
   const greeting =
     Number(
       new Intl.DateTimeFormat("es-ES", {
@@ -173,6 +344,7 @@ export default function Agenda({
     setLines(v);
   };
   function reset() {
+    request("");
     setRef("");
     accept(false);
     verify(false);
@@ -182,6 +354,8 @@ export default function Agenda({
     setLines([blank()]);
   }
   function go(v: string) {
+    announce("");
+    showReceipt(null);
     setView(v);
     message("");
 
@@ -202,11 +376,16 @@ export default function Agenda({
         10,
       ) === parseInt(reference, 10),
   );
-  const refError = !/^\d{4,7}(?: [A-Z]{1,3})?$/.test(reference)
-    ? "Escribe el número y, si corresponde, sus letras."
-    : duplicate
-      ? "Ese pedido ya está en la agenda. Búscalo en Pedidos."
-      : "";
+  const refError =
+    requestId && !raw.inquiries?.some((q) => q.id === requestId)
+      ? "Esta consulta ya se cerró. Revisa los pedidos antes de continuar."
+      : edit && !raw.orders.some((o) => o.id === edit && !o.done.length)
+        ? "Este pedido ha cambiado. Revisa la ficha antes de continuar."
+        : !/^\d{4,7}(?: [A-Z]{1,3})?$/.test(reference)
+          ? "Escribe el número y, si corresponde, sus letras."
+          : duplicate
+            ? "Ese pedido ya está en la agenda. Búscalo en Pedidos."
+            : "";
   async function reserve() {
     if (refError) return;
     if (
@@ -233,73 +412,128 @@ export default function Agenda({
     if (
       await save({
         ...raw,
+        inquiries: raw.inquiries?.filter((q) => q.id !== requestId),
         lastNumber: Math.max(raw.lastNumber || 0, parseInt(reference, 10)),
         orders: [order, ...raw.orders.filter((o) => o.id !== edit)],
       })
     ) {
       reset();
-      open(add(pairs.map((p) => p.knit).sort()[0], -4));
-      message("Pedido " + reference + " guardado. Esta es la primera tarea.");
+      open(now);
+      showReceipt(order);
+    }
+  }
+  async function undo() {
+    if (
+      history &&
+      confirm("¿Deshacer el último cambio guardado?") &&
+      (await save({ ...history, lastNumber: raw.lastNumber }))
+    ) {
+      setHistory(null);
+      showReceipt(null);
+      announce("");
+      message("Cambio deshecho.");
+      requestAnimationFrame(() =>
+        document
+          .getElementById("agenda-aviso")
+          ?.scrollIntoView({ block: "center" }),
+      );
+    }
+  }
+  async function saveInquiry() {
+    if (!client.trim() || busy || edit) return;
+    const q = {
+      id: requestId || crypto.randomUUID(),
+      client: client.trim(),
+      lines: lines.filter((l) => l.model.trim()),
+      due,
+      created: now,
+    };
+    if (
+      await save({
+        ...raw,
+        inquiries: [q, ...(raw.inquiries || []).filter((x) => x.id !== q.id)],
+      })
+    ) {
+      reset();
+      open(now);
+      message(
+        "Consulta guardada para " +
+          q.client +
+          ". Sin fecha prometida ni reserva.",
+      );
     }
   }
   function renderTask(t: (typeof all)[number]) {
     return (
-      <label key={t.id + t.key} className={css.task}>
-        <input
-          type="checkbox"
-          disabled={busy}
-          checked={t.done}
-          onChange={() =>
-            save({
-              ...raw,
-              orders: raw.orders.map((o) =>
-                o.id !== t.id
-                  ? o
-                  : {
-                      ...o,
-                      pairs: t.done
-                        ? o.pairs
-                        : o.pairs.map((p, i) => {
-                            const projected = book.orders.find(
-                              (x) => x.id === o.id,
-                            )!.pairs[i];
-                            return projected.original &&
-                              t.keys.includes(i + "-" + t.label) &&
-                              ![
-                                "Confirmar hilo y talla",
-                                "Revisar fecha anotada",
-                                "Aclarar fecha",
-                              ].includes(t.label)
-                              ? projected
-                              : p;
-                          }),
-                      done: t.done
-                        ? o.done.filter((k) => !t.keys.includes(k))
-                        : [...new Set([...o.done, ...t.keys])],
-                    },
-              ),
-            })
-          }
-        />
-        <span>
-          <strong>{t.client}</strong>
-          <br />
-          {t.packageItems.length
-            ? t.packageItems
-                .map((x) => x.model + (x.size ? " T. " + x.size : ""))
-                .join(" · ")
-            : t.p.model + (t.p.size ? " · T. " + t.p.size : "")}{" "}
-          {t.p.note && "· " + t.p.note}
-          {t.p.due && t.p.due !== t.day && (
+      <div key={t.id + t.key} className={css.todo}>
+        <label className={css.task}>
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={t.done}
+            onChange={() =>
+              save({
+                ...raw,
+                orders: raw.orders.map((o) =>
+                  o.id !== t.id
+                    ? o
+                    : {
+                        ...o,
+                        pairs: t.done
+                          ? o.pairs
+                          : o.pairs.map((p, i) => {
+                              const projected = book.orders.find(
+                                (x) => x.id === o.id,
+                              )!.pairs[i];
+                              return projected.original &&
+                                t.keys.includes(i + "-" + t.label) &&
+                                ![
+                                  "Confirmar hilo y talla",
+                                  "Revisar fecha anotada",
+                                  "Revisar pedido",
+                                ].includes(t.label)
+                                ? projected
+                                : p;
+                            }),
+                        done: t.done
+                          ? o.done.filter((k) => !t.keys.includes(k))
+                          : [...new Set([...o.done, ...t.keys])],
+                      },
+                ),
+              })
+            }
+          />
+          <span>
+            <strong>{t.client}</strong>
+            <br />
+            {t.packageItems.length
+              ? t.packageItems
+                  .map((x) => x.model + (x.size ? " T. " + x.size : ""))
+                  .join(" · ")
+              : t.p.model + (t.p.size ? " · T. " + t.p.size : "")}{" "}
+            {t.p.note && "· " + t.p.note}
+            {!t.p.stage &&
+              !t.p.size.trim() &&
+              t.label === "Confirmar hilo y talla" && (
+                <b> · Falta pedir la talla</b>
+              )}
+            {t.p.due && t.p.due !== t.day && (
+              <small>
+                {t.p.stage ? "Fecha anotada" : "Para el"} {pretty(t.p.due)}
+              </small>
+            )}
             <small>
-              {t.p.stage ? "Fecha anotada" : "Para el"} {pretty(t.p.due)}
+              {pretty(t.day)} · {t.label}
             </small>
+          </span>
+        </label>
+        {t.p.stage &&
+          !t.done &&
+          slipDate(
+            book.orders.find((o) => o.id === t.id)!,
+            t.p,
           )}
-          <small>
-            {pretty(t.day)} · {t.label}
-          </small>
-        </span>
-      </label>
+      </div>
     );
   }
   return (
@@ -339,80 +573,192 @@ export default function Agenda({
           </button>
         ))}
       </nav>
+      {dirty && view !== "Nuevo pedido" && (
+        <button className={css.main} onClick={() => go("Nuevo pedido")}>
+          Continuar pedido pendiente
+        </button>
+      )}
+      {draftWarning && (
+        <p className={css.warn}>
+          No se pudo guardar el borrador en este navegador. No cierres la
+          página.
+        </p>
+      )}
+      {receipt && (
+        <section role="status" className={css.result}>
+          <h2>Pedido {receipt.reference} guardado</h2>
+          <b>{receipt.client}</b>
+          {deliveries(receipt.pairs).map((g) => (
+            <p key={g.day}>{g.text}</p>
+          ))}
+          {receipt.pairs.some((p) => !p.size.trim()) && (
+            <p>Falta pedir la talla antes de avisar a Loli.</p>
+          )}
+          <button className={css.main} onClick={() => visit(receipt)}>
+            Ver pedido
+          </button>
+          <button onClick={() => showReceipt(null)}>Volver a hoy</button>
+        </section>
+      )}
       {msg && (
-        <p role="status" className={css.notice}>
+        <p id="agenda-aviso" role="status" className={css.notice}>
           {msg}
         </p>
       )}
-      {view === "Hoy" && (
+      {view === "Hoy" &&
+        period === "Día" &&
+        day === now &&
+        !receipt &&
+        book.orders.some(missingSize) && (
+          <details className={css.result}>
+            <summary>
+              Falta pedir la talla · {book.orders.filter(missingSize).length}{" "}
+              {book.orders.filter(missingSize).length === 1
+                ? "pedido"
+                : "pedidos"}
+            </summary>
+            {book.orders.filter(missingSize).map((o) => (
+              <div key={o.id}>
+                {orderTitle(o)}{" "}
+                <button onClick={() => visit(o)}>Anotar talla</button>
+              </div>
+            ))}
+          </details>
+        )}
+      {view === "Hoy" &&
+        period === "Día" &&
+        day === now &&
+        !!raw.inquiries?.length && (
+          <details className={css.result}>
+            <summary>Consultar con el taller · {raw.inquiries.length}</summary>
+            {raw.inquiries.map((q) => (
+              <div key={q.id}>
+                <b>{q.client}</b> ·{" "}
+                {q.lines.map((l) => l.qty + " × " + l.model).join(", ")}
+                {q.due ? " · Solicita " + pretty(q.due) : ""}
+                <button
+                  onClick={() => {
+                    if (
+                      dirty &&
+                      !confirm("¿Descartar el borrador y abrir esta consulta?")
+                    )
+                      return;
+                    reset();
+                    request(q.id);
+                    setLines(q.lines);
+                    setClient(q.client);
+                    setDue(q.due);
+                    go("Nuevo pedido");
+                  }}
+                >
+                  Abrir consulta
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("¿Cerrar esta consulta sin reservar?"))
+                      save({
+                        ...raw,
+                        inquiries: raw.inquiries?.filter((x) => x.id !== q.id),
+                      });
+                  }}
+                >
+                  Cerrar consulta
+                </button>
+              </div>
+            ))}
+          </details>
+        )}
+      {view === "Hoy" && day === now && period === "Día" && !receipt && (
         <div className={css.brief}>
           <h2>{greeting}, Macu</h2>
-          <p>
-            {pending.length
-              ? pending.length + " tareas para hoy"
-              : "Hoy no hay tareas pendientes"}{" "}
-            ·{" "}
+          {!pending.length ? (
+            <p>Hoy no hay tareas pendientes.</p>
+          ) : (
+            todayGroups.map((g) => (
+              <p key={g.label}>
+                <strong>
+                  {g.label === "Revisar pedido"
+                    ? "Hoy hay " +
+                      g.n +
+                      (g.n === 1 ? " duda que resolver" : " dudas que resolver")
+                    : g.label + " · " + g.n}
+                </strong>
+              </p>
+            ))
+          )}
+          {late.length > 0 && (
             <button
               onClick={() => {
-                setDay(now);
-                document.getElementById("detalle-dia")?.scrollIntoView();
+                document.getElementById("atrasos")?.setAttribute("open", "");
+                document.getElementById("atrasos")?.scrollIntoView();
               }}
             >
-              Ver hoy
+              Ver pendientes anteriores ({late.length})
             </button>
-          </p>
-          {pending.length > 0 && (
-            <p>
-              Envíos a clientes · {count("Enviar al cliente")}
-              <br />
-              Bordados para recoger ·{" "}
-              {count("Recoger de Asun") + count("Revisar recogida de Asun")}
-              <br />
-              Pares por recibir de Loli · {count("Recibir y revisar")}
-            </p>
           )}
-          <p>
-            Próxima semana · {space[0]} huecos de tejido y {space[1]} de
-            bordado.
-          </p>
-          {moved.length > 0 && (
+          <small>
+            Próxima semana ·{" "}
+            {space.every((n) => n === 0)
+              ? "Completa"
+              : space[0] + " huecos para tejer y " + space[1] + " para bordar"}
+          </small>
+          {riskGroups.length > 0 && (
             <details>
               <summary>
-                {moved.length} trabajos desplazados · {risky.length} pedidos en
-                riesgo
+                Revisar retrasos de {riskGroups.length}{" "}
+                {riskGroups.length === 1 ? "pedido" : "pedidos"}
               </summary>
-              <p>
-                Los trabajos de semanas anteriores sin marcar siguen ocupando
-                sitio. Marca lo ya hecho para recalcular.
-              </p>
-              {book.orders.map((o) =>
-                o.pairs
-                  .filter((p) => p.original)
-                  .map((p, i) => (
-                    <p key={o.id + i}>
-                      {o.client} · {p.model} · Antes {pretty(p.original!)} ·
-                      Nueva previsión {pretty(p.arrival || p.stitch || p.knit)}{" "}
-                      {p.due && " · Solicitado " + pretty(p.due)}
-                    </p>
-                  )),
+              <small>
+                Primero los plazos más cercanos. Comprueba qué se ha terminado.
+              </small>
+              {riskGroups.slice(0, moreRisk).map((g) => (
+                <div key={g[0].id} className={css.todo}>
+                  <strong>{orderTitle(g[0])}</strong>
+                  {nearest(g) !== "9999" && (
+                    <div>Para el {pretty(nearest(g))}</div>
+                  )}
+                  {g.map((o) => {
+                    const task = tasks(o).find(
+                      (t) =>
+                        !t.done &&
+                        t.p.original &&
+                        [
+                          "Confirmar salida de Loli",
+                          "Revisar recogida de Asun",
+                          "Recoger de Asun",
+                          "Enviar al cliente",
+                        ].includes(t.label),
+                    );
+                    return task ? renderTask(task) : null;
+                  })}
+                  <button onClick={() => visit(g[0])}>Ver pedido</button>
+                </div>
+              ))}
+              {moreRisk < riskGroups.length && (
+                <button onClick={() => expand(moreRisk + 3)}>
+                  Ver otros tres
+                </button>
               )}
             </details>
           )}
         </div>
       )}
+      {view === "Hoy" && (day !== now || period !== "Día") && (
+        <button onClick={() => open(now)}>Volver a hoy</button>
+      )}
       {history && (
-        <button
-          disabled={busy}
-          onClick={async () => {
-            if (
-              confirm("¿Deshacer el último cambio guardado?") &&
-              (await save({ ...history, lastNumber: raw.lastNumber }))
-            )
-              setHistory(null);
-          }}
-        >
-          Deshacer último cambio
-        </button>
+        <div className={notice ? css.undo : undefined} role="status">
+          {notice}
+          <button disabled={busy} onClick={undo}>
+            Deshacer último cambio
+          </button>
+          {notice && (
+            <button aria-label="Ocultar aviso" onClick={() => announce("")}>
+              ×
+            </button>
+          )}
+        </div>
       )}
       {view === "Hoy" && (
         <>
@@ -518,18 +864,88 @@ export default function Agenda({
                     <ChevronRight />
                   </button>
                 </div>
-                <button
-                  onClick={() => {
-                    setPeriod("Mes");
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector('[aria-label="Calendario mensual"]')
-                        ?.scrollIntoView({ block: "start" }),
-                    );
-                  }}
-                >
-                  Volver al mes
-                </button>
+                {daily.length ? (
+                  <>
+                    {!daily.some((t) => !t.done) && <p>Todo hecho por hoy.</p>}
+                    {[
+                      ...new Set(
+                        daily.filter((t) => !t.done).map((t) => t.label),
+                      ),
+                    ].map((label) => {
+                      const group = daily.filter(
+                        (t) => !t.done && t.label === label,
+                      );
+                      return (
+                        <div key={label}>
+                          <h3>
+                            {label} · {group.length}
+                          </h3>
+                          {group.map(renderTask)}
+                        </div>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <p>
+                    {closed
+                      ? "Semana de descanso."
+                      : "Sin tareas para este día."}
+                  </p>
+                )}
+                {daily.some((t) => t.done) && (
+                  <details>
+                    <summary>
+                      Hechas · {daily.filter((t) => t.done).length}
+                    </summary>
+                    {daily.filter((t) => t.done).map(renderTask)}
+                  </details>
+                )}
+                {late.length > 0 && (
+                  <details id="atrasos">
+                    <summary>
+                      {late.length === 1
+                        ? "Queda una tarea anterior sin marcar"
+                        : "Quedan " +
+                          late.length +
+                          " tareas anteriores sin marcar"}
+                    </summary>
+                    {[...new Set(late.map((t) => t.day))].map((d) => {
+                      const items = late.filter((t) => t.day === d);
+                      return (
+                        <details key={d}>
+                          <summary>
+                            {pretty(d)} · {items.length}{" "}
+                            {items.length === 1 ? "pendiente" : "pendientes"}
+                          </summary>
+                          {groupOrders(
+                            book.orders.filter((o) =>
+                              items.some((t) => t.id === o.id),
+                            ),
+                          ).map((g) => (
+                            <details key={g[0].id}>
+                              <summary>{orderTitle(g[0])}</summary>
+                              {items
+                                .filter((t) => g.some((o) => o.id === t.id))
+                                .map(renderTask)}
+                            </details>
+                          ))}
+                        </details>
+                      );
+                    })}
+                  </details>
+                )}
+                {all.find((t) => !t.done && t.day > day) && (
+                  <button
+                    onClick={() =>
+                      setDay(all.find((t) => !t.done && t.day > day)!.day)
+                    }
+                  >
+                    Ir a la próxima tarea →
+                  </button>
+                )}
+              </section>
+              <section>
+                <h2>Semana del {pretty(week)}</h2>
                 <div className={css.capacity}>
                   {closed ? (
                     <strong>Semana de descanso</strong>
@@ -561,56 +977,6 @@ export default function Agenda({
                     })
                   )}
                 </div>
-                {daily.length ? (
-                  <>
-                    <p>
-                      {daily.filter((t) => !t.done).length} pendientes ·{" "}
-                      {daily.filter((t) => t.done).length} hechas
-                    </p>
-                    {[...new Set(daily.map((t) => t.label))].map((label) => {
-                      const group = daily.filter((t) => t.label === label);
-                      return (
-                        <div key={label}>
-                          <h3>
-                            {label} · {group.length}
-                          </h3>
-                          {group.map(renderTask)}
-                        </div>
-                      );
-                    })}
-                  </>
-                ) : (
-                  <p>
-                    {closed
-                      ? "Semana de descanso."
-                      : "Sin tareas para este día."}
-                  </p>
-                )}
-                {late.length > 0 && (
-                  <details>
-                    <summary>
-                      Quedan {late.length} tareas anteriores sin marcar
-                    </summary>
-                    {late.map(renderTask)}
-                  </details>
-                )}
-                {all.find((t) => !t.done && t.day > day) && (
-                  <button
-                    onClick={() =>
-                      setDay(all.find((t) => !t.done && t.day > day)!.day)
-                    }
-                  >
-                    Ir a la próxima tarea →
-                  </button>
-                )}
-              </section>
-              <section>
-                <h2>{closed ? "Semana cerrada" : "Esta semana"}</h2>
-                <p>
-                  Loli · {used[0]} de {cap(week)[0]} huecos
-                  <br />
-                  Asun · {used[1]} de {cap(week)[1]} bordados
-                </p>
                 {book.orders.some((o) =>
                   tasks(o).some((t) => monday(t.day) === week),
                 ) ? (
@@ -640,41 +1006,6 @@ export default function Agenda({
       {view === "Nuevo pedido" && (
         <>
           <h2>{edit ? "Cambiar pedido" : "¿Qué modelos quiere?"}</h2>
-          {pairs.length > 0 && (
-            <div className={css.quote} role="status">
-              <strong>
-                {conflicts
-                  ? "No llega a tiempo. Alternativa"
-                  : "Entrega estimada"}{" "}
-                ·{" "}
-                {pretty(
-                  pairs
-                    .map((p) => p.arrival)
-                    .sort()
-                    .at(-1)!,
-                )}
-              </strong>
-              <div>
-                {pairs.length} {pairs.length === 1 ? "par" : "pares"} ·{" "}
-                {new Set(pairs.map((p) => p.ship)).size === 1
-                  ? "Todo en un envío"
-                  : "En varios envíos, ver detalle"}
-              </div>
-              {shortage ? (
-                <b className={css.warn}>Falta hilo</b>
-              ) : unknown && !verified ? (
-                <small>Pendiente de comprobar el hilo.</small>
-              ) : null}
-            </div>
-          )}
-          <Quick
-            lines={lines}
-            setLines={changeLines}
-            models={models}
-            pairs={pairs}
-            now={now}
-            due={due}
-          />
           <label>
             ¿Lo necesita para un día concreto? (opcional)
             <input
@@ -684,11 +1015,143 @@ export default function Agenda({
               onChange={(e) => setDue(e.target.value)}
             />
           </label>
+          <Quick
+            lines={lines}
+            setLines={changeLines}
+            models={models}
+            pairs={pairs}
+            now={now}
+            due={due}
+          />
+          {pairs.length > 0 && (
+            <div className={css.quote} role="status">
+              <b>
+                {conflicts
+                  ? "No llega todo a tiempo. Fechas posibles"
+                  : "Entrega estimada"}
+              </b>
+              {deliveries(pairs).map((g) => (
+                <div key={g.day}>
+                  <strong>{g.text}</strong>
+                  {!!g.late.length && (
+                    <span className={css.warn}>
+                      Fuera de plazo ·{" "}
+                      {[...new Set(g.late.map((p) => p.model))].join(", ")}
+                    </span>
+                  )}
+                </div>
+              ))}
+              <div>
+                {pairs.length} {pairs.length === 1 ? "par" : "pares"} ·{" "}
+                {deliveries(pairs).length === 1
+                  ? "Todo en un envío"
+                  : deliveries(pairs).length + " envíos"}
+              </div>
+              {shortage ? (
+                <b className={css.warn}>Falta hilo</b>
+              ) : unknown && !verified ? (
+                <small>Pendiente de comprobar el hilo.</small>
+              ) : null}
+              <details>
+                <summary>Ver qué enviar y cuándo</summary>
+                {deliveries(pairs).map((g) => (
+                  <p key={g.day}>
+                    Enviar {pretty(g.items[0].ship)} ·{" "}
+                    {g.items.map((p) => p.model).join(", ")}
+                  </p>
+                ))}
+              </details>
+            </div>
+          )}
           {(!valid || error) && (
             <p>
-              {error ||
-                "Escribe un modelo e indica la cantidad. Máximo 120 pares."}
+              {incomplete
+                ? "Elige un modelo de la lista o consulta el plazo con el taller."
+                : error ||
+                  "Escribe un modelo e indica la cantidad. Máximo 120 pares."}
             </p>
+          )}
+          {lines.map(
+            (l, i) =>
+              l.model.trim() &&
+              lines.findIndex((x) => sameWorkshopDate(x, l)) === i &&
+              !models.some((m) => norm(m.name) === norm(l.model)) && (
+                <section key={i} className={css.result}>
+                  <b>
+                    {lines
+                      .filter((x) => sameWorkshopDate(x, l))
+                      .reduce((sum, x) => sum + x.qty, 0)}{" "}
+                    × {l.model}
+                  </b>
+                  <details open={!!l.availableFrom || undefined}>
+                    <summary>El taller ha confirmado el plazo</summary>
+                    <label>
+                      ¿Desde qué día se puede enviar este modelo?
+                      <input
+                        type="date"
+                        min={now}
+                        value={l.availableFrom || ""}
+                        onChange={(e) =>
+                          changeLines(
+                            lines.map((x) =>
+                              sameWorkshopDate(x, l)
+                                ? { ...x, availableFrom: e.target.value }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label className={css.task}>
+                      <input
+                        type="checkbox"
+                        checked={l.embroidery}
+                        onChange={(e) =>
+                          changeLines(
+                            lines.map((x) =>
+                              sameWorkshopDate(x, l)
+                                ? { ...x, embroidery: e.target.checked }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                      Necesita bordado de Asun
+                    </label>
+                    <small>
+                      Buscamos un jueves con tiempo para prepararlo. La llegada
+                      incluye el transporte.
+                    </small>
+                  </details>
+                </section>
+              ),
+          )}
+          {incomplete && !edit && (
+            <section>
+              <h2>¿Es un modelo especial?</h2>
+              <p>
+                Guarda la consulta sin prometer fecha. La verás en la agenda
+                hasta que la resuelvas.
+              </p>
+              <label>
+                Cliente de la consulta
+                <input
+                  value={client}
+                  onChange={(e) => setClient(e.target.value)}
+                />
+              </label>
+              <button
+                className={css.main}
+                disabled={
+                  busy ||
+                  !client.trim() ||
+                  activeLines.some((l) => l.model.trim() && !l.qty)
+                }
+                onClick={saveInquiry}
+              >
+                Guardar consulta sin fecha
+              </button>
+            </section>
           )}
           {conflicts && (
             <p className={css.warn}>
@@ -773,10 +1236,29 @@ export default function Agenda({
                 </label>
               )}
               <small>
-                Transporte estimado en 3 días laborables. Confirma los festivos.
-                Cigrons cuenta provisionalmente como 1,5 huecos. Puedes
-                cambiarlo en detalles.
+                Transporte estimado en 3 días laborables. Comprueba los
+                festivos.
               </small>
+              <div className={css.result}>
+                <b>
+                  {client.trim() || "Falta el nombre del cliente"} · {reference}
+                </b>
+                {deliveries(pairs).map((g) => (
+                  <div key={g.day}>
+                    <strong>{g.text}</strong>
+                    {[...new Set(g.items.map((p) => p.line))].map((k) => {
+                      const row = g.items.filter((p) => p.line === k);
+                      return (
+                        <div key={k}>
+                          {row.length} × {row[0].model} ·{" "}
+                          {row[0].size ? "Talla " + row[0].size : "Sin talla"}{" "}
+                          {row[0].note}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
               <button
                 className={css.main}
                 disabled={
@@ -797,11 +1279,18 @@ export default function Agenda({
           )}
           <button
             onClick={() => {
+              if (
+                dirty &&
+                !confirm(
+                  "¿Descartar este borrador? Los pedidos confirmados seguirán guardados.",
+                )
+              )
+                return;
               reset();
               go("Hoy");
             }}
           >
-            Cancelar
+            Descartar borrador
           </button>
         </>
       )}
@@ -939,52 +1428,148 @@ export default function Agenda({
             </details>
           )}
           {!book.orders.length && <p>Aún no has reservado ningún pedido.</p>}
-          {book.orders
-            .filter((o) =>
-              norm(
-                [orderTitle(o), ...o.pairs.map((p) => p.model)].join(" "),
-              ).includes(norm(search)),
-            )
-            .map((o) => (
+          {!!book.orders.length && !grouped.length && (
+            <p>No hay pedidos con ese nombre, número o modelo.</p>
+          )}
+          {search && <button onClick={() => setSearch("")}>Ver todos</button>}
+          {grouped.map((members) => {
+            const o = members[0],
+              imported = !!o.pairs[0].stage,
+              ids = members.map((x) => x.id);
+            return (
               <section key={o.id}>
                 <h2>
-                  {orderTitle(o)} · {o.pairs.length}{" "}
-                  {o.pairs.length === 1 ? "par" : "pares"}
+                  {orderTitle(o)} ·{" "}
+                  {imported
+                    ? members.length +
+                      (members.length === 1
+                        ? " apunte de taller"
+                        : " apuntes de taller")
+                    : o.pairs.length +
+                      (o.pairs.length === 1 ? " par" : " pares")}
                 </h2>
-                {o.pairs.map((p, i) => (
-                  <p key={i}>
-                    <b>
-                      {p.model} {p.size}
-                    </b>{" "}
-                    {p.note}
-                    <br />
-                    {p.knit && <>Loli · {pretty(p.knit)}</>}
-                    {p.stitch && (
-                      <>
-                        <br />
-                        Asun · {pretty(p.stitch)}
-                      </>
+                {missingSize(o) && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const fd = new FormData(e.currentTarget);
+                      if (
+                        !Array.from(fd.values()).some((v) => String(v).trim())
+                      ) {
+                        announce("Escribe al menos una talla.");
+                        message("Escribe al menos una talla.");
+                        return;
+                      }
+                      const entries = raw.orders.map((x) =>
+                        x.id !== o.id
+                          ? x
+                          : {
+                              ...x,
+                              pairs: x.pairs.map((p, i) => ({
+                                ...p,
+                                size:
+                                  String(fd.get("t" + i) || "").trim() ||
+                                  p.size,
+                              })),
+                            },
+                      );
+                      if (await save({ ...raw, orders: entries }))
+                        announce("Tallas guardadas");
+                    }}
+                  >
+                    <b>Falta pedir la talla</b>
+                    {o.pairs.filter((p) => !p.size.trim()).length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          const fields = Array.from(
+                            e.currentTarget.form!.querySelectorAll("input"),
+                          );
+                          if (!fields[0].value.trim()) {
+                            fields[0].focus();
+                            fields[0].setCustomValidity(
+                              "Escribe primero una talla.",
+                            );
+                            fields[0].reportValidity();
+                            fields[0].oninput = () =>
+                              fields[0].setCustomValidity("");
+                            return;
+                          }
+                          fields.forEach((x) => {
+                            if (!x.value.trim()) x.value = fields[0].value;
+                          });
+                        }}
+                      >
+                        Copiar la primera talla a las vacías
+                      </button>
                     )}
-                    <br />
-                    {p.ship && (
-                      <>
-                        Enviar · {pretty(p.ship)}
-                        <br />
-                        Llegada estimada · {pretty(p.arrival)}
-                      </>
+                    {o.pairs.map(
+                      (p, i) =>
+                        !p.size.trim() && (
+                          <label key={i}>
+                            {p.model} · Par {i + 1}
+                            <input
+                              name={"t" + i}
+                              placeholder="Talla o medida"
+                            />
+                          </label>
+                        ),
                     )}
-                    {p.due && (
-                      <>
+                    <button disabled={busy} type="submit">
+                      Guardar tallas
+                    </button>
+                  </form>
+                )}
+                {imported && (
+                  <small>
+                    Solo trabajos de las listas del taller. Puede haber más
+                    artículos en el encargo original.
+                  </small>
+                )}
+                {members.map((member) =>
+                  member.pairs.map((p, i) => (
+                    <div className={css.todo} key={member.id + ":" + i}>
+                      <p key={i}>
+                        <b>
+                          {p.model} {p.size}
+                        </b>{" "}
+                        {p.note}
                         <br />
-                        {p.stage ? "Fecha anotada" : "Para el"} {pretty(p.due)}
-                      </>
-                    )}
-                  </p>
-                ))}
+                        {p.knit && <>Loli · {pretty(p.knit)}</>}
+                        {p.stitch && (
+                          <>
+                            <br />
+                            Asun · {pretty(p.stitch)}
+                          </>
+                        )}
+                        <br />
+                        {p.ship && (
+                          <>
+                            Enviar · {pretty(p.ship)}
+                            <br />
+                            Llegada estimada · {pretty(p.arrival)}
+                          </>
+                        )}
+                        {p.due && (
+                          <>
+                            <br />
+                            {p.stage ? "Fecha anotada" : "Para el"}{" "}
+                            {pretty(p.due)}
+                          </>
+                        )}
+                      </p>
+                      {imported && slipDate(member, p)}
+                    </div>
+                  )),
+                )}
                 <button
                   onClick={() =>
                     open(
-                      tasks(o).find((t) => !t.done)?.day ||
+                      members
+                        .flatMap(tasks)
+                        .filter((t) => !t.done)
+                        .map((t) => t.day)
+                        .sort()[0] ||
                         o.pairs[0].ship ||
                         tasks(o)[0].day,
                     )
@@ -1009,8 +1594,16 @@ export default function Agenda({
                 {!o.pairs[0].stage && !o.done.length && (
                   <button
                     onClick={() => {
+                      if (
+                        dirty &&
+                        !confirm(
+                          "¿Descartar el borrador anterior y editar este pedido?",
+                        )
+                      )
+                        return;
                       verify(false);
                       accept(true);
+                      request("");
                       setRef(o.reference || "");
                       setEdit(o.id);
                       setClient(o.client);
@@ -1018,6 +1611,7 @@ export default function Agenda({
                       setLines(
                         o.pairs.map((p) => ({
                           model: p.model,
+                          availableFrom: p.availableFrom,
                           size: p.size,
                           note: p.note,
                           qty: 1,
@@ -1039,23 +1633,32 @@ export default function Agenda({
                   onClick={() => {
                     if (
                       confirm(
-                        "¿Cancelar el pedido de " +
-                          o.client +
-                          " y liberar sus huecos?",
+                        imported
+                          ? "¿Retirar " +
+                              (members.length === 1
+                                ? "el apunte"
+                                : "los " + members.length + " apuntes") +
+                              " del " +
+                              o.client.toLowerCase() +
+                              " de la agenda? Comandes y Visual Factu seguirán igual."
+                          : "¿Cancelar " +
+                              orderTitle(o) +
+                              " y liberar todos sus huecos?",
                       )
                     ) {
                       if (edit === o.id) reset();
                       save({
                         ...raw,
-                        orders: raw.orders.filter((j) => j.id !== o.id),
+                        orders: raw.orders.filter((j) => !ids.includes(j.id)),
                       });
                     }
                   }}
                 >
-                  Cancelar pedido
+                  {imported ? "Retirar grupo de la agenda" : "Cancelar pedido"}
                 </button>
               </section>
-            ))}
+            );
+          })}
         </>
       )}
       <dialog id="ficha-pedido" className={css.sheet}>

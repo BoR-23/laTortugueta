@@ -618,8 +618,7 @@
   break-inside: avoid;
 }
 @media print {
-  body:has(.sheet[open])
-    *:not(:has(.sheet[open])):not(.sheet):not(.sheet *) {
+  body:has(.sheet[open]) *:not(:has(.sheet[open])):not(.sheet):not(.sheet *) {
     display: none !important;
   }
   .app .sheet[open] {
@@ -636,4 +635,261 @@
   .app .sheet[open] button {
     display: none;
   }
+}
+.app .quote {
+  position: static;
+}
+.quote .warn {
+  display: block;
+  padding: 6px;
+  margin: 4px 0;
+}
+.app .actions button,
+.app .brief button,
+.app summary {
+  min-height: 44px;
+  font-size: 16px;
+}
+.app .actions {
+  gap: 4px 14px;
+}
+.app .actions button {
+  padding: 4px 2px;
+}
+.app .columns .quantity button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.app .quantity {
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.app .quantity b,
+.mobileLabel {
+  display: none;
+}
+.app .columns .suggest button[aria-selected="true"] {
+  background: #164838;
+  color: white;
+}
+.app .suggest {
+  position: static;
+  width: 100%;
+  margin: 4px 0;
+  max-height: 225px;
+  overflow: auto;
+  box-shadow: none;
+}
+.app .columns .suggest button {
+  margin: 1px 0;
+  min-height: 46px;
+}
+.app .line[data-blank="true"] .columns > :not(.lookup),
+.app .line[data-blank="true"] .actions {
+  display: none;
+}
+.app .line[data-blank="true"] .lookup {
+  grid-column: 1/-1;
+}
+.app .line[data-blank="true"] {
+  padding-bottom: 8px;
+}
+.app .todo {
+  border-bottom: 1px solid #d5dfd9;
+  padding: 5px 0 10px;
+  scroll-margin-top: 85px;
+}
+.app .todo .task {
+  border-top: 0;
+  padding: 4px 0;
+}
+.app .todo .task small {
+  margin-bottom: 3px;
+}
+.app details,
+.app section,
+.app input,
+.app button {
+  scroll-margin-top: 82px;
+}
+.app .brief small {
+  margin: 4px 0;
+}
+.app .notice {
+  padding: 8px 12px;
+  line-height: 1.35;
+}
+.app nav {
+  margin: 10px 0;
+}
+.app .detail h3 {
+  margin-top: 8px;
+}
+.app .line {
+  padding: 10px 0;
+}
+.app .columns {
+  grid-template-columns: minmax(0, 1fr) 105px 65px 76px 48px;
+}
+@media (max-width: 680px) {
+  .app .quick .columns[data-head] {
+    display: none;
+  }
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(91px, auto) 44px;
+    gap: 8px 5px;
+  }
+  .app .lookup {
+    grid-column: 1/-1;
+  }
+  .app .columns .lookup input {
+    padding: 8px;
+    font-size: 18px;
+  }
+  .app .ready {
+    display: none;
+  }
+  .app .columns .mobileLabel {
+    display: block;
+  }
+  .app .columns button.arrive,
+  .app .columns button.danger {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding: 4px;
+  }
+  .app .columns .quantity {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .app .columns .quantity input {
+    width: 44px;
+    padding: 0;
+    height: 46px;
+  }
+  .app .columns .quantity button {
+    width: 44px;
+  }
+  .app .quantity b {
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+  .app .columns {
+    align-items: end;
+  }
+  .app .columns > button:last-child {
+    font-size: 26px;
+    min-height: 46px;
+  }
+  .app .quick .columns .quantity button:last-child {
+    order: 1;
+  }
+  .app .quick .columns .quantity input {
+    order: 2;
+  }
+  .app .quick .columns .quantity button:first-of-type {
+    order: 3;
+  }
+  .app h1 {
+    font-size: 27px;
+  }
+  .app h2 {
+    font-size: 23px;
+  }
+  .app .top {
+    margin: 0;
+  }
+  .app nav button {
+    font-size: 16px;
+    padding: 8px 6px;
+    min-height: 46px;
+  }
+  .app .brief {
+    padding: 10px 14px;
+  }
+  .app .brief h2 {
+    margin: 3px 0;
+  }
+  .app .brief p {
+    margin: 2px 0;
+  }
+}
+@media (max-width: 365px) {
+  .app nav {
+    gap: 4px;
+  }
+  .app nav button {
+    font-size: 15px;
+  }
+  .app .columns .mobileLabel {
+    display: none;
+  }
+  .app .quick .columns {
+    grid-template-columns: minmax(0, 1fr) 64px 44px;
+  }
+  .app .top {
+    font-size: 14px;
+  }
+}
+.app .undo {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 640px);
+  padding: 10px 12px;
+  box-shadow: 0 6px 24px #163c3433;
+  z-index: 60;
+  background: #163e34;
+  color: white;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  line-height: 1.3;
+  gap: 6px;
+}
+.app .undo button {
+  color: #174e40;
+  min-height: 44px;
+  padding: 4px 8px;
+  margin: 0;
+}
+.app .undo button:last-child {
+  min-width: 44px;
+  font-size: 22px;
+}
+.app:has(.undo) {
+  padding-bottom: 160px;
+}
+.app .undo button:first-child {
+  max-width: 180px;
+}
+.app .days button[data-state="Envíos al cliente"]:not([aria-pressed="true"]) {
+  background: #dbe9ff;
+  color: #113e72;
+}
+.app .extra summary {
+  margin: 0;
+}
+@media (max-width: 400px) {
+  header:has(+ main .app) a[aria-label="Ir al inicio - La Tortugueta"] {
+    font-size: 15px;
+    letter-spacing: 0.18em;
+  }
+}
+.app summary::before {
+  content: "▸ ";
+}
+.app details[open] > summary::before {
+  content: "▾ ";
+}
+.app .line .suggest {
+  scroll-margin-top: 85px;
+}
+.app .sheet {
+  color: #183e36;
 }

@@ -27,12 +27,18 @@ export function Quick({
   now: string;
   due: string;
 }) {
+  const [highlight, highlightAt] = useState(-1);
   const [active, focus] = useState(-1),
     [detail, show] = useState(-1);
   function patch(i: number, v: Partial<Line>) {
     setLines(lines.map((l, j) => (i === j ? { ...l, ...v } : l)));
   }
   function more() {
+    const existing = lines.findIndex((l) => !l.model.trim());
+    if (existing >= 0) {
+      document.getElementById("model" + existing)?.focus();
+      return;
+    }
     const i = lines.length;
     setLines([...lines, newLine()]);
     show(-1);
@@ -41,22 +47,31 @@ export function Quick({
   function accept(i: number, m: Model, advance = false) {
     const next = lines.map((l, j) =>
       j === i
-        ? { ...l, model: m.name, embroidery: m.embroidered, effort: undefined }
+        ? {
+            ...l,
+            model: m.name,
+            availableFrom: undefined,
+            embroidery: m.embroidered,
+            effort: undefined,
+          }
         : l,
     );
     if (advance && i === lines.length - 1) next.push(newLine());
     setLines(next);
+    highlightAt(-1);
     focus(-1);
     if (advance)
       requestAnimationFrame(() =>
         document.getElementById("model" + (i + 1))?.focus(),
       );
   }
-  const packages = [...new Set(pairs.map((p) => p.ship))].sort();
+
   return (
     <div className={css.quick}>
-      <small>Escribe un modelo y pulsa Intro para añadir el siguiente.</small>
-      <div className={css.columns}>
+      <small>
+        Elige un modelo de la lista. Con Intro puedes pasar al siguiente.
+      </small>
+      <div className={css.columns} data-head="true">
         <b>Modelo</b>
         <b>Pares</b>
         <b>Listo</b>
@@ -70,8 +85,9 @@ export function Quick({
             .map((x) => x.ready || x.ship)
             .sort()
             .at(-1);
+        const exact = models.find((m) => norm(m.name) === norm(l.model));
         const matches =
-          active === i && l.model.trim()
+          active === i && l.model.trim() && !exact
             ? models
                 .filter((m) => norm(m.name).includes(norm(l.model)))
                 .sort(
@@ -83,39 +99,74 @@ export function Quick({
             : [];
         const bad = p?.due && p.arrival > p.due;
         return (
-          <div key={i} className={css.line}>
+          <div
+            key={i}
+            className={css.line}
+            data-blank={!l.model.trim() && i > 0}
+          >
             <div className={css.columns}>
               <div className={css.lookup}>
                 <input
-                  autoFocus={i === 0}
+                  autoFocus={i === 0 && !l.model}
                   id={"model" + i}
                   aria-label={"Modelo " + (i + 1)}
-                  placeholder="Buscar…"
+                  placeholder={
+                    i > 0 ? "Otro modelo (opcional)" : "Buscar modelo…"
+                  }
+                  role="combobox"
+                  aria-expanded={!!matches.length}
+                  aria-controls={matches.length ? "options" + i : undefined}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    matches[highlight] ? "opt" + i + "-" + highlight : undefined
+                  }
                   autoComplete="off"
                   value={l.model}
-                  onFocus={() => focus(i)}
+                  onFocus={() => {
+                    highlightAt(-1);
+                    focus(i);
+                  }}
                   onBlur={() =>
                     setTimeout(() => focus((a) => (a === i ? -1 : a)), 180)
                   }
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") focus(-1);
+                    if (e.key === "Escape") {
+                      focus(-1);
+                      highlightAt(-1);
+                    }
+                    if (
+                      matches.length &&
+                      ["ArrowUp", "ArrowDown"].includes(e.key)
+                    ) {
+                      e.preventDefault();
+                      const n =
+                        e.key === "ArrowDown"
+                          ? (highlight + 1) % matches.length
+                          : highlight <= 0
+                            ? matches.length - 1
+                            : highlight - 1;
+                      highlightAt(n);
+                      document
+                        .getElementById("opt" + i + "-" + n)
+                        ?.scrollIntoView({ block: "nearest" });
+                      return;
+                    }
                     if (e.key === "Enter" && l.model.trim()) {
                       e.preventDefault();
-                      accept(
-                        i,
-                        matches.find((m) => norm(m.name) === norm(l.model)) ||
-                          matches[0] || {
-                            name: l.model,
-                            embroidered: l.embroidery,
-                          },
-                        true,
-                      );
+                      const chosen =
+                        exact ||
+                        matches[highlight] ||
+                        (matches.length === 1 ? matches[0] : undefined);
+                      if (chosen) accept(i, chosen, true);
+                      else focus(i);
                     }
                   }}
                   onChange={(e) => {
                     const model = e.target.value;
+                    highlightAt(-1);
                     patch(i, {
                       model,
+                      availableFrom: undefined,
                       effort: undefined,
                       embroidery:
                         models.find((m) => norm(m.name) === norm(model))
@@ -126,10 +177,19 @@ export function Quick({
                   }}
                 />
                 {matches.length > 0 && (
-                  <div className={css.suggest}>
-                    {matches.map((m) => (
+                  <div
+                    className={css.suggest}
+                    id={"options" + i}
+                    role="listbox"
+                    aria-label="Modelos"
+                  >
+                    {matches.map((m, k) => (
                       <button
                         key={m.name}
+                        role="option"
+                        aria-selected={highlight === k}
+                        id={"opt" + i + "-" + k}
+                        tabIndex={-1}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => accept(i, m)}
                       >
@@ -139,8 +199,18 @@ export function Quick({
                     ))}
                   </div>
                 )}
+                {l.model.trim() &&
+                  !l.availableFrom &&
+                  !exact &&
+                  !matches.length && (
+                    <small className={css.danger}>
+                      Elige el modelo de la lista para calcular la fecha. Si es
+                      especial, consulta el plazo con el taller.
+                    </small>
+                  )}
               </div>
               <div className={css.quantity}>
+                <b>Pares</b>
                 <input
                   step="1"
                   aria-label={"Pares " + (i + 1)}
@@ -176,17 +246,23 @@ export function Quick({
                   <ChevronDown aria-hidden="true" size={23} strokeWidth={3} />
                 </button>
               </div>
-              <span>{ready ? short(ready) : "—"}</span>
+              <span className={css.ready}>{ready ? short(ready) : "—"}</span>
               <button
                 className={bad ? css.danger : css.arrive}
                 aria-label={"Cambiar fecha " + (i + 1)}
                 onClick={() => show(detail === i ? -1 : i)}
               >
+                <span className={css.mobileLabel}>Llega </span>
                 {p ? short(p.arrival) : "—"}
               </button>
               <button
                 aria-label={"Quitar modelo " + (i + 1)}
                 onClick={() => {
+                  if (
+                    l.model.trim() &&
+                    !confirm("¿Quitar " + l.model + " de este pedido?")
+                  )
+                    return;
                   show(-1);
                   setLines(
                     lines.length > 1
@@ -204,7 +280,7 @@ export function Quick({
                   ? "Cerrar"
                   : l.size
                     ? "T. " + l.size
-                    : "Talla y detalles"}
+                    : "Talla y fecha"}
                 {l.embroidery ? " · Asun" : ""}
                 {effort(l) !== 1
                   ? " · " + effort(l).toLocaleString("es-ES") + " huecos"
@@ -263,25 +339,6 @@ export function Quick({
                     />
                   </label>
                 </div>
-                <label className={css.task}>
-                  <input
-                    type="checkbox"
-                    checked={l.embroidery}
-                    onChange={() => patch(i, { embroidery: !l.embroidery })}
-                  />
-                  Borda Asun
-                </label>
-                <label>
-                  Trabajo de Loli por par
-                  <select
-                    value={effort(l)}
-                    onChange={(e) => patch(i, { effort: +e.target.value })}
-                  >
-                    <option value={1}>Normal · 1 hueco</option>
-                    <option value={1.5}>Laborioso · 1,5 huecos</option>
-                    <option value={2}>Especial · 2 huecos</option>
-                  </select>
-                </label>
                 <label>
                   Notas y colores
                   <input
@@ -289,67 +346,62 @@ export function Quick({
                     onChange={(e) => patch(i, { note: e.target.value })}
                   />
                 </label>
-                <div className={css.grid}>
-                  <label>
-                    Hilo y grosor
+                <details>
+                  <summary>Más detalles · bordado, trabajo e hilo</summary>{" "}
+                  <label className={css.task}>
                     <input
-                      placeholder="100 del 12"
-                      value={l.yarn || ""}
-                      onChange={(e) =>
-                        patch(i, { yarn: e.target.value, checked: false })
-                      }
+                      type="checkbox"
+                      checked={l.embroidery}
+                      onChange={() => patch(i, { embroidery: !l.embroidery })}
                     />
+                    Borda Asun
                   </label>
                   <label>
-                    Gramos por par
-                    <input
-                      type="number"
-                      min={1}
-                      value={l.grams || ""}
-                      onChange={(e) =>
-                        patch(i, {
-                          grams: Math.max(0, +e.target.value),
-                          checked: false,
-                        })
-                      }
-                    />
+                    Trabajo de Loli por par
+                    <select
+                      value={effort(l)}
+                      onChange={(e) => patch(i, { effort: +e.target.value })}
+                    >
+                      <option value={1}>Normal · 1 hueco</option>
+                      <option value={1.5}>Laborioso · 1,5 huecos</option>
+                      <option value={2}>Especial · 2 huecos</option>
+                    </select>
                   </label>
-                </div>
+                  <div className={css.grid}>
+                    <label>
+                      Hilo y grosor
+                      <input
+                        placeholder="100 del 12"
+                        value={l.yarn || ""}
+                        onChange={(e) =>
+                          patch(i, { yarn: e.target.value, checked: false })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Gramos por par
+                      <input
+                        type="number"
+                        min={1}
+                        value={l.grams || ""}
+                        onChange={(e) =>
+                          patch(i, {
+                            grams: Math.max(0, +e.target.value),
+                            checked: false,
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                </details>
                 <button onClick={() => show(-1)}>Listo</button>
               </div>
             )}
           </div>
         );
       })}
-      <button onClick={more}>+ Otro modelo</button>
-      <small>Toca la fecha de llegada para cambiar el plazo.</small>
-      {!!pairs.length && (
-        <div className={css.result} aria-live="polite">
-          <strong>
-            {pairs.length} {pairs.length === 1 ? "par" : "pares"} ·{" "}
-            {packages.length} {packages.length === 1 ? "envío" : "envíos"}
-          </strong>
-          {packages.map((s, i) => {
-            const items = pairs.filter((p) => p.ship === s);
-            return (
-              <p key={s}>
-                <b>
-                  Paquete {i + 1} · {items.length}{" "}
-                  {items.length === 1 ? "par" : "pares"}
-                </b>
-                <br />
-                Enviar {pretty(s)} · Llegada {pretty(items[0].arrival)}
-                <br />
-                {[...new Set(items.map((p) => p.model))]
-                  .map(
-                    (m) =>
-                      items.filter((p) => p.model === m).length + " × " + m,
-                  )
-                  .join(" · ")}
-              </p>
-            );
-          })}
-        </div>
+      {!lines.some((l) => !l.model.trim()) && (
+        <button onClick={more}>+ Otro modelo</button>
       )}
     </div>
   );
