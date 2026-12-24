@@ -530,10 +530,10 @@ export function TagFilterPanel({ products, headerCategories, filterCategories, s
       </div>
 
       {filtersOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-[60px] z-40 flex justify-end bg-black/40 sm:top-[72px] lg:top-[80px]">
+        <div className="fixed inset-0 z-[60] flex justify-end bg-black/40">
           <button
             type="button"
-            aria-label={t("Cerrar")}
+            aria-label={t("Ocultar filtros")}
             className="flex-1"
             onClick={closeFilters}
           />
